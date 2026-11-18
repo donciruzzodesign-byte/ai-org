@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!--
+  ★いちばん簡単: リポジトリ直下の「DAY2ページを編集する.command」をダブルクリック → 開いた画面で文章を直接書き換え、写真の枠をクリックして差し替え、配信時刻とフォームURLを入力 → 保存。
+  ★手で直す場合は、ここだけ編集すれば、あとから差し替えられます★
+  - formUrl      : Googleフォームの共有リンク(「送信」→リンクのタブ)。入れると黄色の注意書きが消えます。
+  - deliveryTime : 次回(DAY3)の配信時刻。例 "20時"。入れると黄色の注意書きが消えます。
+  - 写真: assets/ フォルダに、枠の中に書いてあるファイル名(hero.jpg など)で置くと、点線の枠が写真に変わります。
+  - 物語の出どころ: チロ本人のエピソード(CIROさん・50歳・会社員の例として紹介)。3ステップ=現状→転機→変化。
+-->
+<script>
+window.SITE = {
+  formUrl: "",
+  deliveryTime: ""
+};
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAY2 イタリアワイン、迷わない私になる｜チロ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=Shippori+Mincho+B1:wght@600;700&display=swap">
+  <style>
+/* 配色: 旧LP(えんじ×ゴールド×クリーム)。ブランドガイドのグリーンに替えるなら下の4つを変えるだけ */
+:root {
+  --main: #6B1A2A;      /* 見出し背景・本文色 */
+  --gold: #C9A84C;
+  --bg: #F5F0E8;
+  --red: #C0182F;       /* 強調の赤文字 */
+  --ink: #3A2A2A;
+  --serif: 'Shippori Mincho B1', 'Cormorant Garamond', Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif; font-size: 17px; line-height: 1.9; text-align: left; }
+.container { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+section { padding: 44px 0; }
+section:nth-of-type(even) { background: rgba(107,26,42,0.04); }
+p { margin-bottom: 1em; }
+.red { color: var(--red); font-weight: 700; }
+.story .key { color: var(--red); font-weight: 700; font-size: clamp(22px, 5.6vw, 28px); line-height: 1.6; margin: 18px 0; }
+.lead { font-size: 18px; }
+
+/* 見出し帯(Canva見本のピンク帯にあたる) */
+.band { background: var(--main); color: var(--bg); font-family: var(--serif); font-weight: 700; text-align: center;
+  padding: 14px 16px; margin-bottom: 28px; font-size: clamp(18px, 4.2vw, 24px); line-height: 1.5; }
+.band small { display: block; color: var(--gold); font-size: 12px; letter-spacing: .18em; font-weight: 400; font-family: 'Cormorant Garamond', serif; }
+h3.sub { font-family: var(--serif); font-size: clamp(19px, 4.4vw, 24px); color: var(--main); line-height: 1.55; margin: 28px 0 12px; }
+h3.sub.red { color: var(--red); }
+
+/* ヒーロー */
+.hero { background: var(--main); color: var(--bg); padding: 56px 0 40px; }
+.hero .eyebrow { color: var(--gold); letter-spacing: .2em; font-size: 12px; font-family: 'Cormorant Garamond', serif; }
+.hero h1 { font-family: var(--serif); font-size: clamp(26px, 6.4vw, 40px); line-height: 1.45; margin: 12px 0 10px; }
+.hero h1 .red { color: #FF9AA6; }
+.hero .sub { color: var(--gold); font-size: clamp(15px, 3.6vw, 18px); }
+.hero .deco { width: 44px; height: 2px; background: var(--gold); margin: 22px 0; }
+.title-card { border: 1px solid var(--gold); padding: 20px 18px; margin-top: 26px; }
+.title-card .t1 { color: var(--gold); font-size: 14px; }
+.title-card .t2 { font-family: var(--serif); font-size: clamp(22px, 5.4vw, 30px); line-height: 1.5; margin: 4px 0; }
+.title-card .t3 { font-size: 15px; opacity: .9; }
+
+/* 写真枠: 画像が無いときは点線の枠と「入れる写真」の指示を出す */
+figure.photo { margin: 24px auto; max-width: 100%; }
+figure.photo img { width: 100%; height: auto; display: block; border-radius: 4px; }
+figure.photo figcaption { font-size: 12px; opacity: .65; margin-top: 6px; }
+figure.photo.empty { aspect-ratio: 3 / 2; border: 2px dashed var(--gold); border-radius: 4px; background: rgba(201,168,76,.10);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--main); }
+figure.photo.empty img { display: none; }
+figure.photo.empty::before { content: "📷 写真を入れる枠"; font-weight: 700; font-size: 15px; }
+figure.photo.empty figcaption { opacity: 1; font-size: 13px; margin-top: 6px; }
+figure.photo.empty .file { font-size: 11px; opacity: .6; margin-top: 4px; }
+figure.photo.portrait { max-width: 320px; }
+figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
+
+/* プロフィール(写真+自己紹介の文章欄): 広い画面は横並び、スマホは縦並び */
+.profile { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; }
+.profile figure.photo { flex: 0 0 38%; max-width: 260px; margin: 0; }
+.profile-text { flex: 1; min-width: 0; }
+.profile-text p { margin-bottom: .6em; }
+.profile-text .p-name { font-family: var(--serif); font-size: 22px; color: var(--main); font-weight: 700; margin-bottom: 0; }
+.profile-text .p-role { font-size: 13px; color: var(--gold); margin-bottom: .9em; }
+@media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 70%; } .profile-text { width: 100%; } }
+.hero figure.photo.empty { color: var(--bg); background: rgba(255,255,255,.06); }
+
+/* 箇条書き */
+ul.bullets { list-style: none; }
+ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
+ul.bullets li::before { content: "◆"; color: var(--gold); position: absolute; left: 0; font-size: 12px; top: 14px; }
+ul.bullets.x li::before { content: "✕"; color: var(--red); font-size: 13px; top: 12px; }
+
+/* ニュース */
+.news { background: #fff; border: 1px solid rgba(107,26,42,.25); border-left: 5px solid var(--gold); padding: 18px 18px 8px; margin: 18px 0; }
+.news h4 { font-family: var(--serif); font-size: 19px; color: var(--main); line-height: 1.6; margin-bottom: 8px; }
+.news .src { font-size: 13px; opacity: .7; }
+
+/* 枠(ワーク・まとめ) */
+.box { background: #fff; border: 2px solid var(--main); border-radius: 6px; padding: 22px 20px 12px; margin: 20px 0; }
+.box.gold { border-color: var(--gold); }
+.next { text-align: center; }
+.next .when { display: inline-block; background: var(--gold); color: var(--main); font-weight: 700; padding: 4px 18px; border-radius: 40px; margin-bottom: 14px; }
+.next p { text-align: left; }
+
+.cta-btn { display: block; width: 100%; max-width: 420px; margin: 28px auto 8px; padding: 18px 28px; background: var(--main); color: var(--bg);
+  font-weight: 700; font-size: 18px; text-align: center; text-decoration: none; border-radius: 4px; border: 2px solid var(--gold); }
+.cta-btn:hover { opacity: .88; }
+.todo { background: #FFF3C4; color: #6B4E00; padding: 0 6px; font-weight: 700; border-radius: 3px; }
+footer { padding: 28px 0 40px; text-align: center; font-size: 12px; opacity: .6; }
+  /* 物語 */
+.story p { margin-bottom: 1.4em; }
+.story .arrow { text-align: center; color: var(--gold); font-size: 22px; margin: 6px 0 18px; }
+.note { font-size: 14px; opacity: .8; border-left: 3px solid var(--gold); padding: 4px 0 4px 12px; margin: 18px 0; }
+  </style>
+</head>
+<body>
+<!-- ① ヘッドコピー -->
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">ITALIAN WINE · DAY 2</div>
+    <h1>土着の品種が多すぎて、<br><span class="red">どこから勉強すれば</span>良いか<br>わからなかった私のお話</h1>
+    <p class="sub">「楽しい」に変わるまでの、私の話</p>
+    <div class="deco"></div>
+    <div class="title-card">
+      <div class="t1"><br></div>
+      <div class="t2">「イタリアワイン、迷わない私になる」</div>
+      <div class="t3">3日間プロジェクト</div>
+    </div>
+    <figure class="photo" id="p-hero">
+      <img src="assets/hero.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</header>
+
+<!-- ② 導入 -->
+<section>
+  <div class="container">
+    <p>昨日は、イタリアワインが「選べなくて当然」な理由をお話ししました。</p>
+    <p>今日は、私自身のお話です。</p>
+    <p class="note">今日の主人公は、CIROさん(50歳・会社員)の例です。……と言いつつ、私のことです。</p>
+    <p>もし、あなたにも当てはまる場面があったら、そのまま読み進めてみてください。</p>
+  </div>
+</section>
+
+<!-- ③ STORY 1: 現状・問題意識 -->
+<section>
+  <div class="container story">
+    <div class="band"><small>STORY 1</small>土着の品種が多すぎて、<br>どこから勉強すれば良いかわからない</div>
+    <p>CIROさん(50歳・会社員)は、<br>イタリアワインを<br>もっと知りたいと思っていました。</p>
+    <p>でも、イタリアには<br>無数にも感じる土着の品種がある。<br>どこから勉強すればいいのか、<br>分かりませんでした。</p>
+    <p>私が若い頃、今のように、インターネットの検索の<br>クオリティーが高くなかった時代。<br>調べても、最新で詳細な情報は<br>乏しかった。</p>
+    <p>頼れるのは、ワイナートなどの月刊誌。<br>でも、イタリアだけの特集は毎回ではなく、<br>今に比べて、情報は圧倒的に少なかった。</p>
+    <figure class="photo" id="p-story1">
+      <img src="assets/story1.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+    <div class="arrow">↓</div>
+  </div>
+</section>
+
+<!-- ④ STORY 2: 転機・学び方 -->
+<section>
+  <div class="container story">
+    <div class="band"><small>STORY 2</small>大恩人との出会い</div>
+    <p>転機は、留学中でした。</p>
+    <p>たまたま雇ってもらったお店は、<br>実は由緒あるお店でした。</p>
+    <p>そこにいたのが、<br>1982年のイタリア最優秀ソムリエだった支配人。</p>
+    <p>イタリアのワインをもっと勉強したい、<br>と話すと、<br>資格を取るためのコースが<br>外国人でも受けられることを教えてくれました。</p>
+    <p>ワイン以外にも、色々とお世話になった<br>大恩人です。</p>
+    <p>そこで教えてもらった勉強方法、</p>
+    <p class="key">それこそが今、皆さんに私が<br>お伝えしている内容だったんです。</p>
+    <p>そして、実際にワイナリーなどにも<br>連れて行ってもらい、たくさんの経験を積むことができました。</p>
+    <figure class="photo" id="p-story2">
+      <img src="assets/story2.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+    <div class="arrow">↓</div>
+  </div>
+</section>
+
+<!-- ⑤ STORY 3: 変化 -->
+<section>
+  <div class="container story">
+    <div class="band"><small>STORY 3</small>数ヶ月後の私</div>
+    <p>数ヶ月後、コースに通い始めてからは、<br>実際に試飲をしながら、<br>体系立てられた<br>イタリアソムリエ協会の勉強法で学びました。</p>
+    <p>すると、ワインのラベルの見方も、<br>品種も、味わいの表現も、<br>1人でできるようになっていました。</p>
+    <p>それは</p>
+    <p class="key">“暗記する”から“読み解く”に<br>変わったことでした。</p>
+    <p>ワインに関するいろんなことが楽しくなってきた時期でもありました。</p>
+    <figure class="photo" id="p-story3">
+      <img src="assets/story3.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+    <div class="box gold">
+      <p class="red" style="font-size:20px">「どこから勉強すればいいか分からない」から<br>「だんだん楽しい」へ。</p>
+      <p>あなたも、「イタリアワイン、迷わない私」に<br>なりましょう。</p>
+      <p style="font-weight:700">次はあなたの番です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 次回予告(DAY3 オファー) -->
+<section>
+  <div class="container next">
+    <div class="band"><small>NEXT</small>次回予告</div>
+    <span class="when">明日 <span data-fill="deliveryTime" class="todo">【配信時刻を入れる】</span> 配信</span>
+    <!--DAY3 オファー-->
+    <p>次回は、あなたが「今日はこの一本」と選べる私になるための、<br>「イタリアワイン、迷わない私になる」3日間プロジェクトについてお話しします。</p>
+  </div>
+</section>
+
+<!-- ⑦ ワーク -->
+<section>
+  <div class="container">
+    <div class="band"><small>WORK</small>ワーク</div>
+    <p>私のお話を読んで、感じたことを教えてください。</p>
+    <div class="box">
+      <p style="font-weight:700">私のお話の中で、いちばん「自分も同じかも」と思った場面はどこですか？</p>
+    </div>
+    <a class="cta-btn" href="#" id="form-link">ワーク回答はこちら！</a>
+    <p class="todo" id="form-todo" style="display:block;text-align:center;font-size:13px">【Googleフォームのリンクを入れる】</p>
+  </div>
+</section>
+
+<footer>© 2026 チロ｜@italian.wine.ciro</footer>
+<script>
+(function () {
+  var c = window.SITE || {};
+  document.querySelectorAll(".todo").forEach(function (el) { if (el.textContent.indexOf("【") < 0) el.classList.remove("todo"); });
+  document.querySelectorAll("[data-fill]").forEach(function (el) {
+    var v = c[el.dataset.fill];
+    if (v) { el.textContent = v; el.classList.remove("todo"); }
+  });
+  var a = document.getElementById("form-link"), t = document.getElementById("form-todo");
+  if (c.formUrl) { a.href = c.formUrl; a.target = "_blank"; a.rel = "noopener"; if (t) t.remove(); }
+  else { a.addEventListener("click", function (e) { e.preventDefault(); }); a.style.opacity = ".55"; }
+})();
+</script>
+</body>
+</html>

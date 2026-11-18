@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!--
+  ★いちばん簡単: リポジトリ直下の「DAY1ページを編集する.command」をダブルクリック → 開いた画面で文章を直接書き換え、写真の枠をクリックして差し替え、配信時刻とフォームURLを入力 → 保存。
+  ★手で直す場合は、ここだけ編集すれば、あとから差し替えられます★
+  - formUrl      : Googleフォームの共有リンク(「送信」→リンクのタブ)。入れると黄色の注意書きが消えます。
+  - deliveryTime : 次回(DAY2)の配信時刻。例 "20時"。入れると黄色の注意書きが消えます。
+  - 文章の直し: 本文は下の方にそのまま書いてあります。直したい文言を探して書き換えるだけです。
+  - 写真: assets/ フォルダに、枠の中に書いてあるファイル名(hero.jpg など)で置くと、点線の枠が写真に変わります。
+-->
+<script>
+window.SITE = {
+  formUrl: "",
+  deliveryTime: ""
+};
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAY1 イタリアワイン、迷わない私になる｜チロ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=Shippori+Mincho+B1:wght@600;700&display=swap">
+  <style>
+/* 配色: 旧LP(えんじ×ゴールド×クリーム)。ブランドガイドのグリーンに替えるなら下の4つを変えるだけ */
+:root {
+  --main: #6B1A2A;      /* 見出し背景・本文色 */
+  --gold: #C9A84C;
+  --bg: #F5F0E8;
+  --red: #C0182F;       /* 強調の赤文字 */
+  --ink: #3A2A2A;
+  --serif: 'Shippori Mincho B1', 'Cormorant Garamond', Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif; font-size: 17px; line-height: 1.9; text-align: left; }
+.container { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+section { padding: 44px 0; }
+section:nth-of-type(even) { background: rgba(107,26,42,0.04); }
+p { margin-bottom: 1em; }
+.red { color: var(--red); font-weight: 700; }
+.lead { font-size: 18px; }
+
+/* 見出し帯(Canva見本のピンク帯にあたる) */
+.band { background: var(--main); color: var(--bg); font-family: var(--serif); font-weight: 700; text-align: center;
+  padding: 14px 16px; margin-bottom: 28px; font-size: clamp(18px, 4.2vw, 24px); line-height: 1.5; }
+.band small { display: block; color: var(--gold); font-size: 12px; letter-spacing: .18em; font-weight: 400; font-family: 'Cormorant Garamond', serif; }
+h3.sub { font-family: var(--serif); font-size: clamp(19px, 4.4vw, 24px); color: var(--main); line-height: 1.55; margin: 28px 0 12px; }
+h3.sub.red { color: var(--red); }
+
+/* ヒーロー */
+.hero { background: var(--main); color: var(--bg); padding: 56px 0 40px; }
+.hero .eyebrow { color: var(--gold); letter-spacing: .2em; font-size: 12px; font-family: 'Cormorant Garamond', serif; }
+.hero h1 { font-family: var(--serif); font-size: clamp(26px, 6.4vw, 40px); line-height: 1.45; margin: 12px 0 10px; }
+.hero h1 .red { color: #FF9AA6; }
+.hero .sub { color: var(--gold); font-size: clamp(15px, 3.6vw, 18px); }
+.hero .deco { width: 44px; height: 2px; background: var(--gold); margin: 22px 0; }
+.title-card { border: 1px solid var(--gold); padding: 20px 18px; margin-top: 26px; }
+.title-card .t1 { color: var(--gold); font-size: 14px; }
+.title-card .t2 { font-family: var(--serif); font-size: clamp(22px, 5.4vw, 30px); line-height: 1.5; margin: 4px 0; }
+.title-card .t3 { font-size: 15px; opacity: .9; }
+
+/* 写真枠: 画像が無いときは点線の枠と「入れる写真」の指示を出す */
+figure.photo { margin: 24px auto; max-width: 100%; }
+figure.photo img { width: 100%; height: auto; display: block; border-radius: 4px; }
+figure.photo figcaption { font-size: 12px; opacity: .65; margin-top: 6px; }
+figure.photo.empty { aspect-ratio: 3 / 2; border: 2px dashed var(--gold); border-radius: 4px; background: rgba(201,168,76,.10);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--main); }
+figure.photo.empty img { display: none; }
+figure.photo.empty::before { content: "📷 写真を入れる枠"; font-weight: 700; font-size: 15px; }
+figure.photo.empty figcaption { opacity: 1; font-size: 13px; margin-top: 6px; }
+figure.photo.empty .file { font-size: 11px; opacity: .6; margin-top: 4px; }
+figure.photo.portrait { max-width: 320px; }
+figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
+
+/* プロフィール(写真+自己紹介の文章欄): 広い画面は横並び、スマホは縦並び */
+.profile { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; }
+.profile figure.photo { flex: 0 0 38%; max-width: 260px; margin: 0; }
+.profile-text { flex: 1; min-width: 0; }
+.profile-text p { margin-bottom: .6em; }
+.profile-text .p-name { font-family: var(--serif); font-size: 22px; color: var(--main); font-weight: 700; margin-bottom: 0; }
+.profile-text .p-name a { color: inherit; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; }
+.profile-text .p-name small { font-family: 'Noto Sans JP', sans-serif; font-size: 13px; font-weight: 400; opacity: .75; }
+.profile-text .p-role { font-size: 13px; color: var(--gold); margin-bottom: .2em; }
+.profile-text .p-role + .p-intro { margin-top: .9em; }
+@media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 70%; } .profile-text { width: 100%; } }
+.hero figure.photo.empty { color: var(--bg); background: rgba(255,255,255,.06); }
+
+/* 箇条書き */
+ul.bullets { list-style: none; }
+ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
+ul.bullets li::before { content: "◆"; color: var(--gold); position: absolute; left: 0; font-size: 12px; top: 14px; }
+ul.bullets.x li::before { content: "✕"; color: var(--red); font-size: 13px; top: 12px; }
+
+/* ニュース */
+.news { background: #fff; border: 1px solid rgba(107,26,42,.25); border-left: 5px solid var(--gold); padding: 18px 18px 8px; margin: 18px 0; }
+.news h4 { font-family: var(--serif); font-size: 19px; color: var(--main); line-height: 1.6; margin-bottom: 8px; }
+.news .src { font-size: 13px; opacity: .7; }
+
+/* 枠(ワーク・まとめ) */
+.box { background: #fff; border: 2px solid var(--main); border-radius: 6px; padding: 22px 20px 12px; margin: 20px 0; }
+.box.gold { border-color: var(--gold); }
+.next { text-align: center; }
+.next .when { display: inline-block; background: var(--gold); color: var(--main); font-weight: 700; padding: 4px 18px; border-radius: 40px; margin-bottom: 14px; }
+.next p { text-align: left; }
+
+.cta-btn { display: block; width: 100%; max-width: 420px; margin: 28px auto 8px; padding: 18px 28px; background: var(--main); color: var(--bg);
+  font-weight: 700; font-size: 18px; text-align: center; text-decoration: none; border-radius: 4px; border: 2px solid var(--gold); }
+.cta-btn:hover { opacity: .88; }
+.todo { background: #FFF3C4; color: #6B4E00; padding: 0 6px; font-weight: 700; border-radius: 3px; }
+footer { padding: 28px 0 40px; text-align: center; font-size: 12px; opacity: .6; }
+  </style>
+</head>
+<body>
+<!-- ① ヘッドコピー -->
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">ITALIAN WINE · DAY 1</div>
+    <h1>種類が多すぎて選べない<br>↓<br><span class="red">「今日はこの一本」</span>と選べる私へ</h1>
+    <p class="sub">暗記ゼロで楽しむ、イタリアワインの選び方</p>
+    <div class="deco"></div>
+    <!-- ② 企画名 -->
+    <div class="title-card">
+      <div class="t1"><br></div>
+      <div class="t2">「イタリアワイン、迷わない私になる」</div>
+      <div class="t3">3日間プロジェクト</div>
+    </div>
+    <figure class="photo" id="p-hero">
+      <img src="assets/hero.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</header>
+
+<!-- ③ 冒頭 / ④ 予告 -->
+<section>
+  <div class="container">
+    <p class="lead">イタリアワインは、品種も産地も多すぎて、<br>「覚えるのは無理…」と思っているあなたへ。</p>
+    <p>公式LINEでも告知した通り、今日から3日間かけて、<br>ワインショップでも、レストランでも、イタリア旅行でも、</p>
+    <h3 class="sub red">「今日はこの一本」と<br>迷わず選べる私になる</h3>
+    <p>3日間の特別企画をお届けします🍷</p>
+    <p>この3日間は、ワインが「勉強」から「楽しい時間」に変わるきっかけになるかもしれません。</p>
+
+    <div class="box gold">
+      <h3 class="sub" style="margin-top:0">この企画に参加すると</h3>
+      <ul class="bullets">
+        <li>産地や品種から、味わいが予想できるようになります</li>
+        <li>色・香り・味の3ステップで、自分の言葉でワインを語れます</li>
+        <li>ショップやレストランで、好みと予算に合う1本を選べます</li>
+        <li>イタリア旅行で、現地のワインを自分の好みで楽しめます</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ なぜこの企画を行うのか -->
+<section>
+  <div class="container">
+    <div class="band"><small>WHY</small>なぜ、この企画を行うのか</div>
+    <p>私自身、ワインを飲み始めたころは、<br>ラベルの見方が分からず、どう選んでいいか分かりませんでした。</p>
+    <p>そして、アンケートでいただいた声をもとに、この企画で目指すことは、こんな3つです。</p>
+    <ul class="bullets">
+      <li>ワインの特徴を覚えて、日常の料理とのペアリングが簡単に思いつくようになりたい</li>
+      <li>産地と味の違いが分かるようになりたい</li>
+      <li>好きな生産者を、自分で見つけられるようになりたい</li>
+    </ul>
+    <p style="margin-top:20px">間違った勉強法のまま、ワインを嫌いになってしまうのはもったいない。</p>
+    <p class="red">そう思ったので、この企画を決心しました！</p>
+    <div class="profile">
+      <figure class="photo portrait" id="p-chiro">
+        <img src="assets/chiro.jpg" alt="チロ" onerror="this.parentNode.classList.add('empty')">
+        <figcaption></figcaption>
+      </figure>
+      <div class="profile-text">
+        <p class="p-name"><a href="https://www.instagram.com/italian.wine.ciro/" target="_blank" rel="noopener">チロ<small> @italian.wine.ciro</small></a></p>
+        <p class="p-role">イタリアソムリエ協会認定ソムリエプロフェッショニスタ</p>
+        <p class="p-role">IIAC認定 ESPRESSO ITALIANO SPECIALIST</p>
+        <p class="p-intro">イタリア・フィレンツェの歴史あるカフェ「CAFFÈ GILLI 1773」で働きながら、現地でソムリエ資格を取得。現地では1982年イタリア最優秀ソムリエのEnrico Blogniniに師事、6年間の滞在中に、　　　IIACのESPRESSO ITALIANO SPECIALISTも取得しました。</p>
+        <p class="p-intro">帰国後は、都内の有名イタリアンを渡り歩き、今に至ります。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 驚きのニュース -->
+<section>
+  <div class="container">
+    <div class="band"><small>NEWS</small>驚きのニュース</div>
+    <h3 class="sub red" style="margin-top:0">実は、選べなくて当然だったんです。</h3>
+
+    <div class="news">
+      <h4>① イタリア原産の品種は、約500種ともいわれます</h4>
+      <p>イタリアは、世界屈指の品種の多さ。フランスは少数の品種が中心なのに、イタリアは特定の品種が主役になりません。</p>
+      <p class="src">（出典：Engelsberg Ideas）※数え方で数字は変わります</p>
+    </div>
+    <figure class="photo" id="p-news1">
+      <img src="assets/news1.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+
+    <div class="news">
+      <h4>② 世界最大のワイン生産国に返り咲きました</h4>
+      <p>国際ブドウ・ワイン機構（OIV）の2024年の暫定の推計で、イタリアが世界最大の生産国に。</p>
+      <p>イタリア：約4,100万ヘクトリットル<br>フランス：約3,690万ヘクトリットル</p>
+      <p class="src">（出典：OIV 2024年暫定推計）</p>
+    </div>
+
+    <div class="news">
+      <h4>③ プロセッコは、年に約6.6億本</h4>
+      <p>プロセッコDOCの2024年の瓶詰めは、過去最高の約6.6億本（前年比+7%）。イタリアのDOP（原産地呼称）ワイン生産のおよそ4分の1を占めます。</p>
+      <p class="src">（出典：Prosecco DOC協会発表）</p>
+    </div>
+
+    <p class="red" style="font-size:20px;margin-top:26px">種類が多くて、迷うのは当たり前。<br>あなたのせいじゃないんです。</p>
+  </div>
+</section>
+
+<!-- ⑦ こんな方は -->
+<section>
+  <div class="container">
+    <div class="band"><small>FOR YOU</small>こんな方は、ぜひ読んでください</div>
+    <ul class="bullets">
+      <li>ワインショップの棚の前で、ラベルを見て固まってしまう</li>
+      <li>結局、いつもの1本をかごに入れてしまう</li>
+      <li>友人に「これどんなワイン？」と聞かれて、「美味しいよ」しか言えなかった</li>
+      <li>家族や友人とワインを囲む席で、自分だけ「なんとなく」飲んでいる気がする</li>
+      <li>イタリア旅行のエノテカ（ワインショップ）で、「おすすめで」と言ってしまいそう</li>
+    </ul>
+    <figure class="photo" id="p-wine-shelf">
+      <img src="assets/shelf.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ⑧ 未来 -->
+<section>
+  <div class="container">
+    <div class="band"><small>FUTURE</small>8日後、ワインの棚の前で<br>こんな自分に出会えます</div>
+    <ul class="bullets">
+      <li>ラベルを見て、味わいが想像できます</li>
+      <li>「これ、こんな香りがするね」と友人や家族に話せます</li>
+      <li>ショップでも、レストランでも、迷わず「自分の1本」を選べます</li>
+      <li>イタリア旅行で、現地のワインを自分の好みで楽しめます</li>
+      <li>ワインが「勉強」から「楽しい発見」に変わります</li>
+    </ul>
+    <figure class="photo" id="p-future">
+      <img src="assets/future.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ⑨ 間違った常識 -->
+<section>
+  <div class="container">
+    <div class="band"><small>MYTHS</small>なぜ、頑張って勉強しているのに、<br>選べないのでしょうか？</div>
+    <p>それは、世の中に染みついた<span class="red">間違った「ワインの常識」</span>のせいです。</p>
+    <h3 class="sub">間違ったワインの常識</h3>
+    <ul class="bullets x">
+      <li>イタリアワインは、品種も産地も多すぎて覚えるのは無理</li>
+      <li>ワインは詳しい人・ソムリエにしか分からない世界</li>
+      <li>高いワインほど美味しい、安いワインは外れやすい</li>
+      <li>ワインの勉強は暗記。丸暗記するしかない</li>
+      <li>イタリア語のラベルは読めなくて当然</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ⑩ あなたのせいじゃない -->
+<section>
+  <div class="container">
+    <div class="band"><small>NOT YOUR FAULT</small>あなたのせいじゃない</div>
+    <p>世の中には、ワインの情報があふれています。<br>本、YouTube、SNS、ショップの説明文。</p>
+    <p>とくにイタリアワインは、20の州にまたがる産地、約500種ともいわれる品種、そしてイタリア語のラベル。</p>
+    <p>独学で全体像をつかむのは、<span class="red">地図を持たずに、知らない街を歩くようなもの。</span></p>
+    <figure class="photo" id="p-map">
+      <img src="assets/map.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+    <p>だから、保存だけして満足してしまう。覚えては忘れる。結局、いつもの1本に頼ってしまう。</p>
+    <p class="red">それは、あなたの努力や記憶力の問題ではありません。</p>
+  </div>
+</section>
+
+<!-- ⑪ 実は逆 / ⑫ 解決策 -->
+<section>
+  <div class="container">
+    <div class="band"><small>REVERSE</small>実は、逆なんです</div>
+    <h3 class="sub" style="margin-top:0">「暗記ゼロ」でも、ワインは語れる</h3>
+    <p>「見る・嗅ぐ・味わう」の3ステップで、誰でもワインを言葉にできます。</p>
+    <h3 class="sub">イタリアワインは「個性」から覚えるのがベスト</h3>
+    <p>地域ごとにはっきり違うから、好きなところから入った方が覚えやすい。</p>
+    <h3 class="sub">ラベルは、見る場所のコツで読める</h3>
+    <p>イタリア語のラベルも、ポイントを押さえれば怖くありません。</p>
+
+    <div class="box">
+      <h3 class="sub red" style="margin-top:0">暗記ではなく、「読み解く」。</h3>
+      <p>「見る・嗅ぐ・味わう」の順番と、産地×品種の地図で、全体像をつかむ学び方。</p>
+      <p>イタリアソムリエ協会認定ソムリエプロフェッショニスタの私が、何から飲めばいいか、何は覚えなくていいかを、あなたの好みに合わせてお伝えします。</p>
+      <p class="red">点だった知識が、自分で1本選べる力に変わります。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑬ 次回予告 -->
+<section>
+  <div class="container next">
+    <div class="band"><small>NEXT</small>次回予告</div>
+    <span class="when">明日　21：00&nbsp;　配信</span>
+    <!--DAY2-->
+    <p>次回は、私自身のお話です。</p>
+    <p>土着の品種が多すぎて、どこから勉強すれば良いか分からなかった私が、どうやって「楽しい」に変わったのか。</p>
+  </div>
+</section>
+
+<!-- ⑭ ワーク -->
+<section>
+  <div class="container">
+    <div class="band"><small>WORK</small>ワーク</div>
+    <p>本気で「選べる私」になりたいあなたへ。</p>
+    <p>心の中の気持ちを文字にすると、自分の本当の気持ちが整理できます。私も、あなたのことを知って、的確にお伝えできます。</p>
+    <div class="box">
+      <p style="font-weight:700">ワイン選びで、いちばん困る場面はどこですか？</p>
+    </div>
+    <a class="cta-btn" href="#" id="form-link">ワーク回答はこちら！</a>
+    <p class="todo" id="form-todo" style="display:block;text-align:center;font-size:13px">【Googleフォームのリンクを入れる】</p>
+  </div>
+</section>
+
+<footer>© 2026 チロ｜@italian.wine.ciro</footer>
+<script>
+(function () {
+  var c = window.SITE || {};
+  document.querySelectorAll(".todo").forEach(function (el) { if (el.textContent.indexOf("【") < 0) el.classList.remove("todo"); });
+  document.querySelectorAll("[data-fill]").forEach(function (el) {
+    var v = c[el.dataset.fill];
+    if (v) { el.textContent = v; el.classList.remove("todo"); }
+  });
+  var a = document.getElementById("form-link"), t = document.getElementById("form-todo");
+  if (c.formUrl) { a.href = c.formUrl; a.target = "_blank"; a.rel = "noopener"; if (t) t.remove(); }
+  else { a.addEventListener("click", function (e) { e.preventDefault(); }); a.style.opacity = ".55"; }
+})();
+</script>
+</body>
+</html>

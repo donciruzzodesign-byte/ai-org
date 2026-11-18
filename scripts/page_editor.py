@@ -43,7 +43,7 @@ EDITOR_JS = r"""
   document.querySelectorAll("body *").forEach(function (el) {
     if (isLeaf(el) && !el.closest("figure:not(.photo)") ) el.setAttribute("contenteditable", "true");
   });
-  document.querySelectorAll("figcaption").forEach(function (el) { el.setAttribute("contenteditable", "true"); });
+  document.querySelectorAll("figcaption, .title-card .t1, .band, .band small").forEach(function (el) { el.setAttribute("contenteditable", "true"); });  // 空欄・サブタイトルも必ず編集可
   document.querySelectorAll("[data-fill], .file, #form-link, #form-todo").forEach(function (el) {
     el.setAttribute("contenteditable", "false");
   });
@@ -51,7 +51,7 @@ EDITOR_JS = r"""
 
   var css = document.createElement("style"); css.setAttribute("data-editor", "1");
   css.textContent =
-    "[contenteditable=true]:hover{outline:1px dashed #C9A84C;outline-offset:2px}" +
+    "[contenteditable=true]:hover{outline:1px dashed #C9A84C;outline-offset:2px}.title-card .t1[contenteditable=true]{min-height:1.6em}" +
     "[contenteditable=true]:focus{outline:2px solid #C9A84C;outline-offset:2px;background:rgba(201,168,76,.12)}" +
     "figure.photo{cursor:pointer;position:relative}figure.photo:hover{outline:3px solid #C9A84C}" +
     "figure.photo.drag{outline:3px dashed #C0182F}" +
