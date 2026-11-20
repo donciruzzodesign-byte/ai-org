@@ -84,3 +84,131 @@ def test_no_vault_returns_false():
     assert ls.queue_add(None, "k", "s", "/a", "r") is False
     assert ls.declare_start(None, "a", "b") is False
     assert ls.declare_done(None, "a", "b") is False
+
+
+# ---- Task 3: 新規検知 ----
+import os
+import time
+
+
+def _mk(p, name="a.png", age=1000):
+    p.mkdir(parents=True, exist_ok=True)
+    f = p / name
+    f.write_text("x")
+    old = time.time() - age
+    for x in (f, p):
+        os.utime(x, (old, old))
+    return p
+
+
+@pytest.fixture
+def env(tmp_path):
+    v = tmp_path / "vault"
+    (v / "Claude outputs").mkdir(parents=True)
+    a = tmp_path / "archive"
+    _mk(a / "リール素材" / "既存シリーズ")
+    _mk(a / "1・入門")
+    _mk(v / "Claude outputs" / "既存フォルダ")
+    return {"v": str(v), "co": str(v / "Claude outputs"), "a": a, "roots": [str(v / "Claude outputs"), str(a)],
+            "seen": str(tmp_path / "seen.json")}
+
+
+def _scan(env, **kw):
+    return ls.scan_new(env["v"], env["roots"], env["seen"], **kw)
+
+
+def test_first_scan_only_records_baseline_and_writes_nothing(env, tmp_path):
+    r = _scan(env)
+    assert r["baseline"] is True and r["registered"] == [] and r["queued"] == []
+    assert vault.all_rows(env["v"], "シリーズ.md") == []
+    assert not (tmp_path / "vault" / "05_未確認キュー.md").exists()
+    assert os.path.exists(env["seen"])
+
+
+def test_new_series_folder_is_registered_after_baseline(env):
+    _scan(env)
+    _mk(env["a"] / "リール素材" / "新シリーズ", "b.mp4")
+    r = _scan(env)
+    rows = vault.all_rows(env["v"], "シリーズ.md")
+    assert len(rows) == 1 and rows[0][0] == "新シリーズ" and rows[0][4] == str(env["a"] / "リール素材" / "新シリーズ")
+    assert rows[0][5] == "登録済み" and len(r["registered"]) == 1
+
+
+def test_new_folder_under_claude_outputs_is_queued_not_ledgered(env, tmp_path):
+    _scan(env)
+    _mk(tmp_path / "vault" / "Claude outputs" / "bollicine")
+    r = _scan(env)
+    assert len(r["queued"]) == 1 and vault.all_rows(env["v"], "シリーズ.md") == []
+    assert "bollicine" in (tmp_path / "vault" / "05_未確認キュー.md").read_text(encoding="utf-8")
+
+
+def test_recent_or_icloud_placeholder_folder_waits_then_is_processed(env):
+    _scan(env)
+    _mk(env["a"] / "リール素材" / "新A", age=5)
+    _mk(env["a"] / "リール素材" / "新B", "x.icloud", age=1000)
+    r = _scan(env)
+    assert len(r["waiting"]) == 2 and vault.all_rows(env["v"], "シリーズ.md") == []
+    old = time.time() - 1000
+    p = env["a"] / "リール素材" / "新A"
+    for x in (p, p / "a.png"):
+        os.utime(x, (old, old))
+    (env["a"] / "リール素材" / "新B" / "x.icloud").unlink()
+    (env["a"] / "リール素材" / "新B" / "x.png").write_text("y")
+    os.utime(env["a"] / "リール素材" / "新B" / "x.png", (old, old))
+    os.utime(env["a"] / "リール素材" / "新B", (old, old))  # 差し替えで新しくなったフォルダ時刻を戻す
+    r = _scan(env)
+    assert {x[0] for x in vault.all_rows(env["v"], "シリーズ.md")} == {"新A", "新B"}
+
+
+def test_conflict_copy_goes_to_queue(env, tmp_path):
+    _scan(env)
+    (tmp_path / "vault" / "Claude outputs" / "memo 2.md").write_text("x")
+    old = time.time() - 1000
+    os.utime(tmp_path / "vault" / "Claude outputs" / "memo 2.md", (old, old))
+    os.utime(tmp_path / "vault" / "Claude outputs", (old, old))
+    r = _scan(env)
+    assert len(r["queued"]) == 1
+    assert "競合コピー" in (tmp_path / "vault" / "05_未確認キュー.md").read_text(encoding="utf-8")
+
+
+def test_repeated_scan_does_not_requeue_same_item(env, tmp_path):
+    _scan(env)
+    _mk(tmp_path / "vault" / "Claude outputs" / "新")
+    for _ in range(3):
+        _scan(env)
+    q = (tmp_path / "vault" / "05_未確認キュー.md").read_text(encoding="utf-8")
+    assert q.count("新") == 1 or len([l for l in q.splitlines() if "｜新規｜" in l]) == 1
+
+
+def test_nfd_path_already_registered_is_not_duplicated(env):
+    _scan(env)
+    p = _mk(env["a"] / "リール素材" / "ばば", "b.mp4")
+    vault.append_row(env["v"], "シリーズ.md", ["ばば", "リール", "1", "2026-11-01",
+                                                 unicodedata.normalize("NFD", str(p)), "登録済み"])
+    _scan(env)
+    assert len(vault.all_rows(env["v"], "シリーズ.md")) == 1
+
+
+def test_chiave_and_dotfiles_are_ignored(env, tmp_path):
+    _scan(env)
+    _mk(tmp_path / "vault" / "Claude outputs" / "CHIAVE")
+    _mk(tmp_path / "vault" / "Claude outputs" / ".hidden")
+    r = _scan(env)
+    assert r["queued"] == [] and r["registered"] == []
+
+
+def test_dry_run_writes_nothing(env, tmp_path):
+    _scan(env)
+    seen_before = open(env["seen"], encoding="utf-8").read()
+    _mk(env["a"] / "リール素材" / "新")
+    r = _scan(env, dry_run=True)
+    assert len(r["registered"]) == 1
+    assert vault.all_rows(env["v"], "シリーズ.md") == []
+    assert open(env["seen"], encoding="utf-8").read() == seen_before
+
+
+def test_scan_with_missing_vault_or_roots_returns_empty_without_raising(tmp_path):
+    r = ls.scan_new(None, ["/nope"], str(tmp_path / "s.json"))
+    assert r["registered"] == [] and r["queued"] == []
+    r = ls.scan_new(str(tmp_path), ["/nope"], str(tmp_path / "s.json"))
+    assert r["queued"] == []

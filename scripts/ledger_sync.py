@@ -6,8 +6,11 @@
 
 保管庫がない・書き込めないときは例外を出さず何もしない(週次タスクを止めない)。
 """
+import json
 import os
+import re
 import sys
+import time
 import unicodedata
 from contextlib import contextmanager
 from datetime import datetime
@@ -16,6 +19,7 @@ from typing import Optional
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import vault as vault_mod
+from scripts import backfill_wine_vault as backfill
 
 SEP = vault_mod.SEP
 PROGRESS_FILE = "02_進行中.md"
@@ -115,3 +119,115 @@ def queue_add(vault: Optional[str], kind: str, summary: str, location: str, reas
         return True
     except OSError:
         return False
+
+
+# ---- 新規ファイル・フォルダの検知 ----
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+SEEN_FILE = os.path.join(ROOT, "output", ".ledger_sync_seen.json")  # output/ はGit管理外
+CLAUDE_OUTPUTS = "Claude outputs"
+CONFLICT_RE = re.compile(r" [2-9]$")
+
+
+def is_conflict_copy(name: str) -> bool:
+    stem = os.path.splitext(name)[0]
+    return bool(CONFLICT_RE.search(name) or CONFLICT_RE.search(stem)
+                or "のコピー" in name or "conflicted copy" in name.lower())
+
+
+def is_ready(path: str, now: float, quiet_seconds: int = 120) -> bool:
+    """iCloud同期の途中(*.icloud が残る・直近に更新あり)でなければ True。"""
+    newest = 0.0
+    try:
+        newest = os.path.getmtime(path)
+        if os.path.isdir(path):
+            for root, dirs, files in os.walk(path):
+                dirs[:] = [d for d in dirs if not d.startswith(".")]
+                for f in files:
+                    if f.endswith(".icloud"):
+                        return False
+                    if not f.startswith("."):
+                        newest = max(newest, os.path.getmtime(os.path.join(root, f)))
+    except OSError:
+        return False
+    return now - newest >= quiet_seconds
+
+
+def default_roots(vault: Optional[str]) -> list:
+    roots = [os.path.join(vault, CLAUDE_OUTPUTS)] if vault else []
+    roots.append(backfill.DEFAULT_ARCHIVE)
+    return [r for r in roots if os.path.isdir(r)]
+
+
+def _candidates(root: str) -> list:
+    """(台帳キー, 名称, 種類, パス)。Claude outputs は直下の子を全て「未分類」とする。"""
+    if os.path.basename(root.rstrip("/")) == CLAUDE_OUTPUTS:
+        try:
+            names = sorted(os.listdir(root))
+        except OSError:
+            return []
+        return [("未分類", _nfc(n), "要確認", os.path.join(root, n)) for n in names
+                if not n.startswith(".") and not backfill._blocked(n)]
+    return [(k, n, kind, p) for k, n, kind, p in backfill._plan(root)]
+
+
+def _registered_paths(vault: str) -> set:
+    return {_nfc(r[4]) for f in backfill.LEDGER_OF.values() for r in vault_mod.all_rows(vault, f)}
+
+
+def _load_seen(path: str):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return set(json.load(f))
+    except (OSError, ValueError):
+        return None
+
+
+def _save_seen(path: str, seen: set) -> None:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    _replace(path, json.dumps(sorted(seen), ensure_ascii=False))
+
+
+def scan_new(vault: Optional[str], roots: list, seen_path: str, now: Optional[float] = None,
+             dry_run: bool = False) -> dict:
+    result = {"registered": [], "queued": [], "waiting": [], "baseline": False}
+    if not vault or not os.path.isdir(vault):
+        return result
+    now = time.time() if now is None else now
+    cands = [c for r in roots if os.path.isdir(r) for c in _candidates(r)]
+    seen = _load_seen(seen_path)
+    if seen is None:  # 初回: いまある物を既知として記録するだけ(台帳を洪水にしない)
+        result["baseline"] = True
+        if not dry_run:
+            _save_seen(seen_path, {_nfc(c[3]) for c in cands})
+        return result
+    registered = _registered_paths(vault)
+    new_seen = set(seen)
+    for key, name, kind, path in cands:
+        npath = _nfc(path)
+        if npath in seen:
+            continue
+        if not is_ready(path, now):
+            result["waiting"].append(path)
+            continue
+        if npath in registered:
+            new_seen.add(npath)
+            continue
+        if is_conflict_copy(name):
+            reason = "競合コピーの可能性"
+        elif key in backfill.LEDGER_OF and os.path.isdir(path) and backfill._count_files(path) > 0:
+            result["registered"].append(path)
+            if not dry_run:
+                date = datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d")
+                vault_mod.append_row(vault, backfill.LEDGER_OF[key],
+                                     [name, kind, f"{backfill._count_files(path)}ファイル", date, npath, "登録済み"])
+                new_seen.add(npath)
+            continue
+        else:
+            reason = "自動で分類できない新規項目"
+        result["queued"].append(path)
+        if not dry_run:
+            queue_add(vault, "新規", name, npath, reason)
+            new_seen.add(npath)
+    if not dry_run and new_seen != seen:
+        _save_seen(seen_path, new_seen)
+    return result
