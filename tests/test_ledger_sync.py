@@ -212,3 +212,85 @@ def test_scan_with_missing_vault_or_roots_returns_empty_without_raising(tmp_path
     assert r["registered"] == [] and r["queued"] == []
     r = ls.scan_new(str(tmp_path), ["/nope"], str(tmp_path / "s.json"))
     assert r["queued"] == []
+
+
+# ---- Task 4: 投稿照合 ----
+NAME = "泡の細かさで選ぶ プロセッコ vs フランチャコルタ(リール6枚)"
+
+
+def _media(caption, ts="2026-11-10T09:00:00+0900", pl="https://instagram.com/p/AAA/"):
+    return {"id": "1", "permalink": pl, "timestamp": ts, "caption": caption, "media_product_type": "REELS"}
+
+
+def _pending_row(v, name=NAME, date="2026-11-07", status="制作済み(未投稿)", ledger="シリーズ.md", loc="/x/bollicine"):
+    vault.append_row(v, ledger, [name, "リール/資料", "製法軸", date, loc, status])
+
+
+def test_confident_single_match_updates_status_to_posted_with_date_and_url(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v)
+    _pending_row(v, name="全然別のシリーズ", loc="/x/other")
+    r = ls.reconcile_posts(v, [_media("泡の違い。プロセッコとフランチャコルタ、泡が細かいのは?")])
+    rows = vault.all_rows(v, "シリーズ.md")
+    assert rows[0][5] == "投稿済み(2026-11-10 https://instagram.com/p/AAA/)"
+    assert rows[1][5] == "制作済み(未投稿)"
+    assert len(r["updated"]) == 1
+
+
+def test_post_before_creation_date_is_not_a_candidate(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v, date="2026-11-12")
+    r = ls.reconcile_posts(v, [_media("プロセッコとフランチャコルタ")])
+    assert r["updated"] == [] and len(r["queued"]) == 1
+
+
+def test_two_plausible_posts_go_to_queue_not_updated(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v)
+    r = ls.reconcile_posts(v, [_media("プロセッコとフランチャコルタ", pl="https://i/1"), _media("プロセッコ vs フランチャコルタ 泡の細かさで選ぶ", pl="https://i/2")])
+    assert r["updated"] == [] and len(r["queued"]) == 1
+    assert vault.all_rows(v, "シリーズ.md")[0][5] == "制作済み(未投稿)"
+
+
+def test_no_match_goes_to_queue_once(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v)
+    for _ in range(2):
+        ls.reconcile_posts(v, [_media("まったく関係ない投稿")])
+    q = [l for l in _lines(tmp_path, "05_未確認キュー.md") if "｜投稿照合｜" in l]
+    assert len(q) == 1
+
+
+def test_rows_already_posted_or_registered_are_skipped(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v, status="投稿済み(2026-11-01)")
+    _pending_row(v, name="別", loc="/y", status="登録済み")
+    r = ls.reconcile_posts(v, [_media("プロセッコとフランチャコルタ")])
+    assert r == {"updated": [], "queued": []}
+
+
+def test_append_only_ledgers_are_never_modified(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v, ledger="投稿テーマ.md", status="未投稿")
+    before = (tmp_path / "01_台帳" / "投稿テーマ.md").read_text(encoding="utf-8")
+    ls.reconcile_posts(v, [_media("プロセッコとフランチャコルタ")])
+    assert (tmp_path / "01_台帳" / "投稿テーマ.md").read_text(encoding="utf-8") == before
+
+
+def test_empty_media_list_changes_nothing(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v)
+    assert ls.reconcile_posts(v, []) == {"updated": [], "queued": []}
+
+
+def test_fetch_media_returns_none_without_token():
+    assert ls.fetch_media_for_reconcile({}) is None
+
+
+def test_fetch_media_swallows_network_errors(monkeypatch):
+    import tools_instagram
+
+    def boom(*a, **k):
+        raise RuntimeError("net")
+    monkeypatch.setattr(tools_instagram, "fetch_recent_media", boom)
+    assert ls.fetch_media_for_reconcile({"META_ACCESS_TOKEN": "t", "META_IG_USER_ID": "u"}) is None

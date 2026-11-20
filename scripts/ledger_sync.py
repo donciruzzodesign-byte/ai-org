@@ -13,7 +13,7 @@ import sys
 import time
 import unicodedata
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -231,3 +231,86 @@ def scan_new(vault: Optional[str], roots: list, seen_path: str, now: Optional[fl
     if not dry_run and new_seen != seen:
         _save_seen(seen_path, new_seen)
     return result
+
+
+# ---- Instagram投稿の照合 ----
+PENDING_WORDS = ("未投稿", "制作済み", "叩き台", "キャプション作成済み")
+RECONCILE_LEDGERS = ("シリーズ.md", "州別.md", "講座の回.md", "配布物.md")  # 追記専用の2つは対象外
+_KIND_WORDS = {"リール", "カルーセル", "資料", "シリーズ", "vs"}
+MATCH_MIN, RUNNER_UP_MAX = 0.6, 0.4
+
+
+def _jst_date(timestamp: str) -> str:
+    """Graph APIのタイムスタンプ('2026-11-10T09:00:00+0900')をJSTの YYYY-MM-DD にする。"""
+    dt = datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%S%z")
+    return dt.astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+
+
+def _norm(s: str) -> str:
+    return unicodedata.normalize("NFKC", s).lower()
+
+
+def _name_tokens(name: str) -> list:
+    base = re.sub(r"[(（][^)）]*[)）]", " ", _norm(name))
+    toks = re.split(r"[\s・×/＋+\-_,、。:：]+", base)
+    return [t for t in toks if len(t) >= 2 and not t.isdigit() and t not in _KIND_WORDS]
+
+
+def match_post(row: list, media_items: list):
+    """確信できる1件なら (media, "")、そうでなければ (None, 理由)。"""
+    toks = _name_tokens(row[0])
+    if not toks:
+        return None, "名称から照合に使う語が取れない"
+    scored = []
+    for m in media_items:
+        try:
+            if re.match(r"\d{4}-\d{2}-\d{2}$", row[3]) and _jst_date(m["timestamp"]) < row[3]:
+                continue
+        except (KeyError, ValueError):
+            continue
+        cap = _norm(m.get("caption") or "")
+        ratio = sum(1 for t in toks if t in cap) / len(toks)
+        if ratio >= MATCH_MIN:
+            scored.append((ratio, m))
+    if not scored:
+        return None, "該当する投稿が見つからない"
+    scored.sort(key=lambda x: -x[0])
+    if len(scored) > 1 and scored[1][0] >= RUNNER_UP_MAX:
+        return None, "候補が複数"
+    return scored[0][1], ""
+
+
+def reconcile_posts(vault: Optional[str], media_items: list, dry_run: bool = False) -> dict:
+    result = {"updated": [], "queued": []}
+    if not vault or not media_items:
+        return result
+    for ledger in RECONCILE_LEDGERS:
+        for row in vault_mod.all_rows(vault, ledger):
+            status = row[-1]
+            if "投稿済" in status or not any(w in status for w in PENDING_WORDS):
+                continue
+            media, reason = match_post(row, media_items)
+            if media:
+                result["updated"].append(row[0])
+                if not dry_run:
+                    vault_mod.update_row_status(vault, ledger, row[0], row[4],
+                                                f"投稿済み({_jst_date(media['timestamp'])} {media['permalink']})")
+            else:
+                result["queued"].append(row[0])
+                if not dry_run:
+                    queue_add(vault, "投稿照合", row[0], row[4], reason)
+    return result
+
+
+def fetch_media_for_reconcile(env: Optional[dict] = None, days: int = 60) -> Optional[list]:
+    """Metaの認証情報が無い・取得に失敗したときは None(週次タスクを止めない)。"""
+    env = os.environ if env is None else env
+    token, ig_id = env.get("META_ACCESS_TOKEN"), env.get("META_IG_USER_ID")
+    if not token or not ig_id:
+        return None
+    try:
+        import tools_instagram
+        since = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+        return tools_instagram.fetch_recent_media(ig_id, token, since)
+    except Exception:
+        return None
