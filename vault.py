@@ -8,6 +8,7 @@ import hashlib
 import os
 import re
 import tempfile
+import unicodedata
 from contextlib import contextmanager
 from typing import Optional
 
@@ -42,11 +43,24 @@ def _ledger(vault: str, ledger_file: str) -> str:
     return os.path.join(vault, "01_台帳", ledger_file)
 
 
+LOCK_DIR = os.path.expanduser("~/Library/Caches/ai-org-wine-vault")  # 起動元(LaunchAgent/端末)で変わらない固定の場所
+
+
+def _lock_path(path: str) -> str:
+    key = unicodedata.normalize("NFC", os.path.realpath(path))
+    name = hashlib.sha1(key.encode("utf-8")).hexdigest()
+    try:
+        os.makedirs(LOCK_DIR, exist_ok=True)
+        base = LOCK_DIR
+    except OSError:
+        base = tempfile.gettempdir()
+    return os.path.join(base, f"{name}.lock")
+
+
 @contextmanager
 def file_lock(path: str):
     """path ごとの排他ロック。ロックファイルは保管庫(iCloud同期)の外に置く。"""
-    name = hashlib.sha1(os.path.abspath(path).encode("utf-8")).hexdigest()
-    lock_path = os.path.join(tempfile.gettempdir(), f"wine-vault-{name}.lock")
+    lock_path = _lock_path(path)
     fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)

@@ -37,11 +37,14 @@ def _c(x) -> str:
 
 
 def _read(path: str) -> str:
+    """ファイルが無いときだけ ""。読めない(権限・文字コード・iCloud退避)ときは OSError。上書きで中身を消さないため。"""
     try:
         with open(path, encoding="utf-8") as f:
             return f.read()
-    except (OSError, UnicodeDecodeError):
+    except FileNotFoundError:
         return ""
+    except UnicodeDecodeError as e:
+        raise OSError(f"読めないファイル: {path}") from e
 
 
 def _replace(path: str, text: str) -> None:
@@ -174,17 +177,19 @@ def _registered_paths(vault: str) -> set:
     return {_nfc(r[4]) for f in backfill.LEDGER_OF.values() for r in vault_mod.all_rows(vault, f)}
 
 
-def _load_seen(path: str):
+def _load_seen(path: str) -> dict:
+    """{監視先: [既知のパス]}。ファイルが無い・古い形式なら空。"""
     try:
         with open(path, encoding="utf-8") as f:
-            return set(json.load(f))
-    except (OSError, ValueError):
-        return None
+            d = json.load(f)
+        return {k: set(v) for k, v in d["roots"].items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
 
 
-def _save_seen(path: str, seen: set) -> None:
+def _save_seen(path: str, seen: dict) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    _replace(path, json.dumps(sorted(seen), ensure_ascii=False))
+    _replace(path, json.dumps({"roots": {k: sorted(v) for k, v in seen.items()}}, ensure_ascii=False))
 
 
 def scan_new(vault: Optional[str], roots: list, seen_path: str, now: Optional[float] = None,
@@ -193,43 +198,53 @@ def scan_new(vault: Optional[str], roots: list, seen_path: str, now: Optional[fl
     if not vault or not os.path.isdir(vault):
         return result
     now = time.time() if now is None else now
-    cands = [c for r in roots if os.path.isdir(r) for c in _candidates(r)]
     seen = _load_seen(seen_path)
-    if seen is None:  # 初回: いまある物を既知として記録するだけ(台帳を洪水にしない)
-        result["baseline"] = True
-        if not dry_run:
-            _save_seen(seen_path, {_nfc(c[3]) for c in cands})
-        return result
     registered = _registered_paths(vault)
-    new_seen = set(seen)
-    for key, name, kind, path in cands:
-        npath = _nfc(path)
-        if npath in seen:
+    changed = False
+    for root in roots:
+        if not os.path.isdir(root):
             continue
-        if not is_ready(path, now):
-            result["waiting"].append(path)
-            continue
-        if npath in registered:
-            new_seen.add(npath)
-            continue
-        if is_conflict_copy(name):
-            reason = "競合コピーの可能性"
-        elif key in backfill.LEDGER_OF and os.path.isdir(path) and backfill._count_files(path) > 0:
-            result["registered"].append(path)
+        cands = _candidates(root)
+        if root not in seen:
+            if cands:  # 監視先ごとに、読めた最初の回は既知として記録するだけ(台帳を洪水にしない)
+                result["baseline"] = True
+                seen[root] = {_nfc(c[3]) for c in cands}
+                changed = True
+            continue  # 読めない・空の監視先は基準を作らない
+        for key, name, kind, path in cands:
+            npath = _nfc(path)
+            if npath in seen[root]:
+                continue
+            if not is_ready(path, now):
+                result["waiting"].append(path)
+                continue
+            if npath in registered:
+                seen[root].add(npath)
+                changed = True
+                continue
+            if is_conflict_copy(name):
+                reason = "競合コピーの可能性"
+            elif key in backfill.LEDGER_OF and os.path.isdir(path):
+                n = backfill._count_files(path)
+                if n == 0:  # 空のうちは登録も既知にもせず、中身が入るまで待つ
+                    result["waiting"].append(path)
+                    continue
+                result["registered"].append(path)
+                if not dry_run:
+                    date = datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d")
+                    vault_mod.append_row(vault, backfill.LEDGER_OF[key], [name, kind, f"{n}ファイル", date, npath, "登録済み"])
+                    seen[root].add(npath)
+                    changed = True
+                continue
+            else:
+                reason = "自動で分類できない新規項目"
+            result["queued"].append(path)
             if not dry_run:
-                date = datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d")
-                vault_mod.append_row(vault, backfill.LEDGER_OF[key],
-                                     [name, kind, f"{backfill._count_files(path)}ファイル", date, npath, "登録済み"])
-                new_seen.add(npath)
-            continue
-        else:
-            reason = "自動で分類できない新規項目"
-        result["queued"].append(path)
-        if not dry_run:
-            queue_add(vault, "新規", name, npath, reason)
-            new_seen.add(npath)
-    if not dry_run and new_seen != seen:
-        _save_seen(seen_path, new_seen)
+                queue_add(vault, "新規", name, npath, reason)
+                seen[root].add(npath)
+                changed = True
+    if changed and not dry_run:
+        _save_seen(seen_path, seen)
     return result
 
 
@@ -250,6 +265,9 @@ def _norm(s: str) -> str:
     return unicodedata.normalize("NFKC", s).lower()
 
 
+_HASHTAG_RE = re.compile(r"[#＃]\S+")
+
+
 def _name_tokens(name: str) -> list:
     base = re.sub(r"[(（][^)）]*[)）]", " ", _norm(name))
     toks = re.split(r"[\s・×/＋+\-_,、。:：]+", base)
@@ -259,8 +277,8 @@ def _name_tokens(name: str) -> list:
 def match_post(row: list, media_items: list):
     """確信できる1件なら (media, "")、そうでなければ (None, 理由)。"""
     toks = _name_tokens(row[0])
-    if not toks:
-        return None, "名称から照合に使う語が取れない"
+    if len(toks) < 2:
+        return None, "名称から照合に使う語が足りない(2語未満)"
     scored = []
     for m in media_items:
         try:
@@ -268,7 +286,7 @@ def match_post(row: list, media_items: list):
                 continue
         except (KeyError, ValueError):
             continue
-        cap = _norm(m.get("caption") or "")
+        cap = _HASHTAG_RE.sub(" ", _norm(m.get("caption") or ""))  # ハッシュタグでは照合しない
         ratio = sum(1 for t in toks if t in cap) / len(toks)
         if ratio >= MATCH_MIN:
             scored.append((ratio, m))
@@ -284,21 +302,31 @@ def reconcile_posts(vault: Optional[str], media_items: list, dry_run: bool = Fal
     result = {"updated": [], "queued": []}
     if not vault or not media_items:
         return result
+    decided = []  # (台帳, 行, 投稿, 理由)
     for ledger in RECONCILE_LEDGERS:
         for row in vault_mod.all_rows(vault, ledger):
             status = row[-1]
             if "投稿済" in status or not any(w in status for w in PENDING_WORDS):
                 continue
             media, reason = match_post(row, media_items)
-            if media:
-                result["updated"].append(row[0])
-                if not dry_run:
-                    vault_mod.update_row_status(vault, ledger, row[0], row[4],
-                                                f"投稿済み({_jst_date(media['timestamp'])} {media['permalink']})")
-            else:
-                result["queued"].append(row[0])
-                if not dry_run:
-                    queue_add(vault, "投稿照合", row[0], row[4], reason)
+            decided.append([ledger, row, media, reason])
+    uses = {}
+    for d in decided:
+        if d[2]:
+            uses[d[2]["permalink"]] = uses.get(d[2]["permalink"], 0) + 1
+    for d in decided:  # 同じ投稿が複数の行に当たったときは、どれも確定しない
+        if d[2] and uses[d[2]["permalink"]] > 1:
+            d[2], d[3] = None, "同じ投稿が複数の行に当たった"
+    for ledger, row, media, reason in decided:
+        if media:
+            result["updated"].append(row[0])
+            if not dry_run:
+                vault_mod.update_row_status(vault, ledger, row[0], row[4],
+                                            f"投稿済み({_jst_date(media['timestamp'])} {media['permalink']})")
+        else:
+            result["queued"].append(row[0])
+            if not dry_run:
+                queue_add(vault, "投稿照合", row[0], row[4], reason)
     return result
 
 
@@ -335,10 +363,15 @@ def check_integrity(vault: Optional[str], today: Optional[str] = None, stale_day
                 out["unconfirmed_location"] += 1
                 if not dry_run:
                     queue_add(vault, "整合:保存先未確認", name, key, "保存先が未確認のまま")
-            elif loc.startswith("/") and not os.path.exists(loc):
-                out["missing_path"] += 1
-                if not dry_run:
-                    queue_add(vault, "整合:場所なし", name, loc, "場所が存在しない")
+            elif loc.startswith("/"):
+                try:
+                    os.stat(loc)
+                except FileNotFoundError:
+                    out["missing_path"] += 1
+                    if not dry_run:
+                        queue_add(vault, "整合:場所なし", name, loc, "場所が存在しない")
+                except OSError:
+                    pass  # 権限で確かめられない場合は「無い」と判定しない
             if any(w in status for w in PENDING_WORDS) and "投稿済" not in status:
                 try:
                     age = (today_d - datetime.strptime(date, "%Y-%m-%d")).days
@@ -395,14 +428,15 @@ def _load_env() -> None:
                     os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def main(argv=None) -> int:
+def main(argv=None, load_env: bool = True) -> int:
     import argparse
     ap = argparse.ArgumentParser(description="ワイン台帳の同期ジョブを手動で実行する")
     ap.add_argument("job", choices=["scan", "reconcile", "integrity"])
     ap.add_argument("--vault", default=None)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
-    _load_env()
+    if load_env:
+        _load_env()
     vault = a.vault or vault_mod.vault_path()
     if not vault:
         print("保管庫が見つかりません(WINE_VAULT_PATH を確認してください)")

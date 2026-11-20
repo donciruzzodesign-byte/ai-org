@@ -107,3 +107,11 @@ def test_concurrent_appends_do_not_lose_rows(tmp_path):
     [p.join() for p in ps]
     rows = vault.all_rows(str(tmp_path), "シリーズ.md")
     assert len(rows) == 100 and all(len(r) == 6 for r in rows)
+
+
+def test_lock_path_does_not_depend_on_tmpdir(tmp_path, monkeypatch):
+    a = vault._lock_path(str(tmp_path / "x.md"))
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "other"))
+    import tempfile
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "other"))
+    assert vault._lock_path(str(tmp_path / "x.md")) == a

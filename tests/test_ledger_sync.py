@@ -347,8 +347,10 @@ def test_cli_dry_run_writes_nothing(tmp_path, monkeypatch):
     vault.append_row(str(v), "シリーズ.md", ["A", "リール", "x", "2026-01-01", "/無い", "制作済み(未投稿)"])
     before = (v / "01_台帳" / "シリーズ.md").read_text(encoding="utf-8")
     monkeypatch.setattr(ls, "SEEN_FILE", str(tmp_path / "seen.json"))
-    assert ls.main(["integrity", "--vault", str(v), "--dry-run"]) == 0
-    assert ls.main(["scan", "--vault", str(v), "--dry-run"]) == 0
+    monkeypatch.setattr(ls.backfill, "DEFAULT_ARCHIVE", str(tmp_path / "no-archive"))
+    monkeypatch.setattr(ls, "_load_env", lambda: (_ for _ in ()).throw(AssertionError("本物の.envを読んではいけない")))
+    assert ls.main(["integrity", "--vault", str(v), "--dry-run"], load_env=False) == 0
+    assert ls.main(["scan", "--vault", str(v), "--dry-run"], load_env=False) == 0
     assert not (v / "05_未確認キュー.md").exists() and not (tmp_path / "seen.json").exists()
     assert (v / "01_台帳" / "シリーズ.md").read_text(encoding="utf-8") == before
 
@@ -360,3 +362,79 @@ def test_default_vault_path_reads_env_file(tmp_path, monkeypatch):
     assert vault.default_vault_path(str(f)) == "/x/y"
     monkeypatch.setenv("WINE_VAULT_PATH", "/z")
     assert vault.default_vault_path(str(f)) == "/z"
+
+
+# ---- レビュー指摘の修正 ----
+def test_unreadable_progress_file_is_not_overwritten(tmp_path):
+    p = tmp_path / "02_進行中.md"
+    p.write_bytes(b"\xff\xfe\x00bad")
+    before = p.read_bytes()
+    assert ls.declare_start(str(tmp_path), "a", "b") is False
+    assert ls.queue_add(str(tmp_path), "k", "s", "/l", "r") is True  # キューは別ファイル(無ければ新規)
+    q = tmp_path / "05_未確認キュー.md"
+    q.write_bytes(b"\xff\xfe\x00bad")
+    assert ls.queue_add(str(tmp_path), "k2", "s", "/l2", "r") is False
+    assert q.read_bytes() == b"\xff\xfe\x00bad" and p.read_bytes() == before
+
+
+def test_one_token_name_is_queued_not_auto_updated(tmp_path):
+    v = str(tmp_path)
+    vault.append_row(v, "州別.md", ["Toscana", "州", "x", "2025-01-01", "/x", "制作済み(未投稿)"])
+    r = ls.reconcile_posts(v, [_media("Chianti Classico #toscana")])
+    assert r["updated"] == [] and r["queued"] == ["Toscana"]
+
+
+def test_hashtags_are_ignored_in_matching(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v)
+    r = ls.reconcile_posts(v, [_media("今日のワイン #プロセッコ #フランチャコルタ")])
+    assert r["updated"] == []
+
+
+def test_same_post_is_not_assigned_to_two_rows(tmp_path):
+    v = str(tmp_path)
+    _pending_row(v, name="泡の細かさで選ぶ プロセッコ vs フランチャコルタ(リール)", loc="/a")
+    _pending_row(v, name="泡の細かさで選ぶ プロセッコ vs フランチャコルタ(カルーセル)", loc="/b")
+    r = ls.reconcile_posts(v, [_media("プロセッコとフランチャコルタ")])
+    assert r["updated"] == [] and len(r["queued"]) == 2
+
+
+def test_empty_series_folder_waits_until_it_has_files(env):
+    _scan(env)
+    p = env["a"] / "リール素材" / "空から"
+    p.mkdir()
+    old = time.time() - 1000
+    os.utime(p, (old, old))
+    r = _scan(env)
+    assert r["queued"] == [] and len(r["waiting"]) == 1
+    _mk(p, "a.mp4")
+    r = _scan(env)
+    assert [x[0] for x in vault.all_rows(env["v"], "シリーズ.md")] == ["空から"]
+
+
+def test_unreadable_root_is_baselined_only_once_it_becomes_readable(env, tmp_path):
+    a = env["a"]
+    a.chmod(0)
+    try:
+        r = _scan(env)
+        assert vault.all_rows(env["v"], "シリーズ.md") == []
+    finally:
+        a.chmod(0o755)
+    r = _scan(env)  # 読めるようになった最初の回は基準記録のみ
+    assert r["registered"] == [] and r["queued"] == []
+    _mk(a / "リール素材" / "本当に新規", "b.mp4")
+    r = _scan(env)
+    assert len(r["registered"]) == 1
+
+
+def test_unverifiable_location_is_not_reported_missing(tmp_path):
+    d = tmp_path / "locked"
+    d.mkdir()
+    (d / "f").write_text("x")
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-20", str(d / "f"), "登録済み"])
+    d.chmod(0)
+    try:
+        r = ls.check_integrity(str(tmp_path), today="2026-11-21")
+    finally:
+        d.chmod(0o755)
+    assert r["missing_path"] == 0
