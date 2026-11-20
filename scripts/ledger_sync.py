@@ -314,3 +314,38 @@ def fetch_media_for_reconcile(env: Optional[dict] = None, days: int = 60) -> Opt
         return tools_instagram.fetch_recent_media(ig_id, token, since)
     except Exception:
         return None
+
+
+# ---- 整合チェック ----
+INTEGRITY_LEDGERS = RECONCILE_LEDGERS + ("投稿テーマ.md",)  # B-roll は列構成が別
+
+
+def check_integrity(vault: Optional[str], today: Optional[str] = None, stale_days: int = 14,
+                    dry_run: bool = False) -> dict:
+    """台帳の場所の実在・保存先未確認・古い使用状況を検査し、見つかったものをキューへ積む。"""
+    out = {"missing_path": 0, "unconfirmed_location": 0, "stale_status": 0}
+    if not vault:
+        return out
+    today_d = datetime.strptime(today or datetime.now().strftime("%Y-%m-%d"), "%Y-%m-%d")
+    for ledger in INTEGRITY_LEDGERS:
+        for row in vault_mod.all_rows(vault, ledger):
+            name, date, loc, status = row[0], row[3], row[4], row[-1]
+            key = f"台帳:{ledger}/{name}"  # キューの重複排除キー(行ごとに一意)
+            if "保存先未確認" in loc:
+                out["unconfirmed_location"] += 1
+                if not dry_run:
+                    queue_add(vault, "整合:保存先未確認", name, key, "保存先が未確認のまま")
+            elif loc.startswith("/") and not os.path.exists(loc):
+                out["missing_path"] += 1
+                if not dry_run:
+                    queue_add(vault, "整合:場所なし", name, loc, "場所が存在しない")
+            if any(w in status for w in PENDING_WORDS) and "投稿済" not in status:
+                try:
+                    age = (today_d - datetime.strptime(date, "%Y-%m-%d")).days
+                except ValueError:
+                    continue
+                if age >= stale_days:
+                    out["stale_status"] += 1
+                    if not dry_run:
+                        queue_add(vault, "整合:状況古い", name, key, f"使用状況が古い可能性({age}日経過)")
+    return out

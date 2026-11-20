@@ -294,3 +294,47 @@ def test_fetch_media_swallows_network_errors(monkeypatch):
         raise RuntimeError("net")
     monkeypatch.setattr(tools_instagram, "fetch_recent_media", boom)
     assert ls.fetch_media_for_reconcile({"META_ACCESS_TOKEN": "t", "META_IG_USER_ID": "u"}) is None
+
+
+# ---- Task 5: 整合チェック ----
+def _q(tmp_path):
+    p = tmp_path / "05_未確認キュー.md"
+    return [l for l in p.read_text(encoding="utf-8").splitlines() if l.count("｜") == 4 and not l.startswith("形式")] if p.exists() else []
+
+
+def test_missing_path_is_queued(tmp_path):
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-01", str(tmp_path / "無い"), "登録済み"])
+    r = ls.check_integrity(str(tmp_path), today="2026-11-21")
+    assert r["missing_path"] == 1 and any("場所が存在しない" in l for l in _q(tmp_path))
+
+
+def test_unconfirmed_location_is_queued_per_row(tmp_path):
+    for n in ("A", "B"):
+        vault.append_row(str(tmp_path), "配布物.md", [n, "pdf", "x", "2026-11-01", "(保存先未確認)", "登録済み"])
+    r = ls.check_integrity(str(tmp_path), today="2026-11-21")
+    assert r["unconfirmed_location"] == 2 and len(_q(tmp_path)) == 2
+
+
+def test_stale_pending_status_is_queued(tmp_path):
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-01", "https://x", "制作済み(未投稿)"])
+    vault.append_row(str(tmp_path), "シリーズ.md", ["B", "リール", "x", "2026-11-18", "https://y", "制作済み(未投稿)"])
+    r = ls.check_integrity(str(tmp_path), today="2026-11-21")
+    assert r["stale_status"] == 1
+
+
+def test_url_locations_are_not_path_checked(tmp_path):
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-20", "https://x", "登録済み"])
+    assert ls.check_integrity(str(tmp_path), today="2026-11-21")["missing_path"] == 0
+
+
+def test_second_run_adds_nothing_and_broll_is_skipped(tmp_path):
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-01", "/無い/場所", "制作済み(未投稿)"])
+    vault.append_row(str(tmp_path), "B-roll.md", ["2026-11-01", "k", "d", "1", "/無い/b-roll"])
+    ls.check_integrity(str(tmp_path), today="2026-11-21")
+    n = len(_q(tmp_path))
+    ls.check_integrity(str(tmp_path), today="2026-11-21")
+    assert len(_q(tmp_path)) == n and n == 2
+
+
+def test_check_integrity_without_vault_returns_zeros():
+    assert ls.check_integrity(None) == {"missing_path": 0, "unconfirmed_location": 0, "stale_status": 0}
