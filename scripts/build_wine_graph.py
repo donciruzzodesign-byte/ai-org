@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import vault as vault_mod
 
-DEFAULT_VAULT = os.path.expanduser("~/Documents/ワイン台帳")
+DEFAULT_VAULT = vault_mod.default_vault_path()
 GRAPH_DIR = "05_グラフ"
 HUB = "イタリア20州"
 MARK = "<!-- 自動生成: scripts/build_wine_graph.py。手で書き足す場合は本文の下に -->"

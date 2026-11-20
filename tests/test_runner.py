@@ -593,3 +593,63 @@ def test_notion_import_task_skips_without_vault_and_reports_failure(monkeypatch)
     with patch("scripts.import_notion_to_vault.sync", side_effect=Exception("x")), patch("runner._report_failure") as rep:
         runner.notion_import_task()
         rep.assert_called_once()
+
+
+# ---- 台帳同期ジョブ ----
+def test_ledger_scan_task_skips_without_vault(monkeypatch):
+    import runner
+    monkeypatch.delenv("WINE_VAULT_PATH", raising=False)
+    called = []
+    monkeypatch.setattr(runner, "_report_failure", lambda *a: called.append(a))
+    runner.ledger_scan_task()
+    assert called == []
+
+
+def test_ledger_tasks_report_failure_instead_of_raising(monkeypatch, tmp_path):
+    import runner
+    from scripts import ledger_sync
+    monkeypatch.setenv("WINE_VAULT_PATH", str(tmp_path))
+    monkeypatch.setattr(ledger_sync, "run_scan", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+    called = []
+    monkeypatch.setattr(runner, "_report_failure", lambda *a: called.append(a))
+    runner.ledger_scan_task()
+    assert len(called) == 1
+
+
+def test_register_schedules_registers_ledger_jobs():
+    import schedule
+    import runner
+    schedule.clear()
+    runner.register_schedules()
+    jobs = {j.job_func.func.__name__: j for j in schedule.get_jobs()}
+    schedule.clear()
+    assert jobs["ledger_scan_task"].interval == 3 and jobs["ledger_scan_task"].unit == "minutes"
+    assert jobs["ledger_reconcile_task"].at_time.strftime("%H:%M") == "08:30"
+    assert jobs["ledger_integrity_task"].at_time.strftime("%H:%M") == "08:40"
+
+
+def test_run_agent_declares_and_clears_in_progress_for_wine(monkeypatch, tmp_path):
+    import runner
+    monkeypatch.setenv("WINE_VAULT_PATH", str(tmp_path))
+    seen = []
+
+    def fake(agent, prompt, label, n):
+        seen.append((tmp_path / "02_進行中.md").read_text(encoding="utf-8"))
+        return "ok"
+    monkeypatch.setattr(runner, "_run_agent", fake)
+    assert runner.run_agent("sommelier", "ワインのテーマ", "月曜：ワインテーマ") == "ok"
+    assert "ai-org｜月曜：ワインテーマ｜" in seen[0]
+    assert "ai-org｜月曜：ワインテーマ｜" not in (tmp_path / "02_進行中.md").read_text(encoding="utf-8")
+
+
+def test_run_agent_still_runs_when_vault_unwritable(monkeypatch, tmp_path):
+    import runner
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    ro.chmod(0o500)
+    monkeypatch.setenv("WINE_VAULT_PATH", str(ro))
+    monkeypatch.setattr(runner, "_run_agent", lambda *a: "ok")
+    try:
+        assert runner.run_agent("sommelier", "ワイン", "ワイン台本") == "ok"
+    finally:
+        ro.chmod(0o700)

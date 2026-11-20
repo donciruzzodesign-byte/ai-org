@@ -20,7 +20,8 @@ from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-DEFAULT_VAULT = os.path.expanduser("~/Documents/ワイン台帳")
+import vault as _vault_mod
+DEFAULT_VAULT = _vault_mod.default_vault_path()
 STUDY_DB_ID = "c152f173e72c410ab84bac264e58275d"
 ARCHIVE_PAGE_ID = "3601eebc398281deab5dc68a5747a19b"
 MARK = "<!-- 自動生成: scripts/import_notion_to_vault.py(Notionから取り込み)。手で書き足す場合は本文の下に -->"

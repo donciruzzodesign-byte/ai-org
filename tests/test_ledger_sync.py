@@ -338,3 +338,25 @@ def test_second_run_adds_nothing_and_broll_is_skipped(tmp_path):
 
 def test_check_integrity_without_vault_returns_zeros():
     assert ls.check_integrity(None) == {"missing_path": 0, "unconfirmed_location": 0, "stale_status": 0}
+
+
+# ---- Task 6: CLI ----
+def test_cli_dry_run_writes_nothing(tmp_path, monkeypatch):
+    v = tmp_path / "vault"
+    (v / "Claude outputs").mkdir(parents=True)
+    vault.append_row(str(v), "シリーズ.md", ["A", "リール", "x", "2026-01-01", "/無い", "制作済み(未投稿)"])
+    before = (v / "01_台帳" / "シリーズ.md").read_text(encoding="utf-8")
+    monkeypatch.setattr(ls, "SEEN_FILE", str(tmp_path / "seen.json"))
+    assert ls.main(["integrity", "--vault", str(v), "--dry-run"]) == 0
+    assert ls.main(["scan", "--vault", str(v), "--dry-run"]) == 0
+    assert not (v / "05_未確認キュー.md").exists() and not (tmp_path / "seen.json").exists()
+    assert (v / "01_台帳" / "シリーズ.md").read_text(encoding="utf-8") == before
+
+
+def test_default_vault_path_reads_env_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("WINE_VAULT_PATH", raising=False)
+    f = tmp_path / ".env"
+    f.write_text('OTHER=1\nWINE_VAULT_PATH="/x/y"\n', encoding="utf-8")
+    assert vault.default_vault_path(str(f)) == "/x/y"
+    monkeypatch.setenv("WINE_VAULT_PATH", "/z")
+    assert vault.default_vault_path(str(f)) == "/z"

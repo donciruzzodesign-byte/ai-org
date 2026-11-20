@@ -22,6 +22,22 @@ def vault_path() -> Optional[str]:
     return p if p and os.path.isdir(p) else None
 
 
+def default_vault_path(env_file: Optional[str] = None) -> str:
+    """保管庫のパス。環境変数 → リポジトリの .env の WINE_VAULT_PATH → 従来の既定値の順。(スクリプトの単体実行用)"""
+    p = os.environ.get("WINE_VAULT_PATH", "").strip()
+    if not p:
+        env_file = env_file or os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+        try:
+            with open(env_file, encoding="utf-8") as f:
+                for line in f:
+                    k, _, v = line.strip().partition("=")
+                    if k.strip() == "WINE_VAULT_PATH":
+                        p = v.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    return p or os.path.expanduser("~/Documents/ワイン台帳")
+
+
 def _ledger(vault: str, ledger_file: str) -> str:
     return os.path.join(vault, "01_台帳", ledger_file)
 

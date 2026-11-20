@@ -349,3 +349,67 @@ def check_integrity(vault: Optional[str], today: Optional[str] = None, stale_day
                     if not dry_run:
                         queue_add(vault, "整合:状況古い", name, key, f"使用状況が古い可能性({age}日経過)")
     return out
+
+
+# ---- ジョブの入口(runner と CLI から呼ぶ) ----
+def run_scan(vault: Optional[str], log=print, dry_run: bool = False) -> dict:
+    r = scan_new(vault, default_roots(vault), SEEN_FILE, dry_run=dry_run)
+    if r["baseline"]:
+        log("基準を記録しました(既存の項目は登録しません)")
+    for p in r["registered"]:
+        log(f"台帳へ登録: {p}")
+    for p in r["queued"]:
+        log(f"未確認キューへ: {p}")
+    for p in r["waiting"]:
+        log(f"同期待ち(次回に再判定): {p}")
+    return r
+
+
+def run_reconcile(vault: Optional[str], log=print, dry_run: bool = False) -> dict:
+    media = fetch_media_for_reconcile()
+    if media is None:
+        log("投稿照合: Meta認証情報なし、または取得失敗のためスキップ")
+        return {"updated": [], "queued": [], "skipped": True}
+    r = reconcile_posts(vault, media, dry_run=dry_run)
+    for n in r["updated"]:
+        log(f"投稿済みに更新: {n}")
+    for n in r["queued"]:
+        log(f"照合保留(キューへ): {n}")
+    return r
+
+
+def run_integrity(vault: Optional[str], log=print, dry_run: bool = False) -> dict:
+    r = check_integrity(vault, dry_run=dry_run)
+    log(f"整合チェック: 場所なし{r['missing_path']}件 / 保存先未確認{r['unconfirmed_location']}件 / 状況古い{r['stale_status']}件")
+    return r
+
+
+def _load_env() -> None:
+    env_path = os.path.join(ROOT, ".env")
+    if os.path.exists(env_path):
+        with open(env_path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, _, v = line.partition("=")
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(description="ワイン台帳の同期ジョブを手動で実行する")
+    ap.add_argument("job", choices=["scan", "reconcile", "integrity"])
+    ap.add_argument("--vault", default=None)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args(argv)
+    _load_env()
+    vault = a.vault or vault_mod.vault_path()
+    if not vault:
+        print("保管庫が見つかりません(WINE_VAULT_PATH を確認してください)")
+        return 1
+    {"scan": run_scan, "reconcile": run_reconcile, "integrity": run_integrity}[a.job](vault, dry_run=a.dry_run)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -116,6 +116,14 @@ def _wip_page_id_for_label(find_output: str, label: str) -> str:
 
 
 def run_agent(agent_name: str, prompt: str, label: str, max_continuations: int = 3) -> str:
+    """ワインのタスクは台帳(02_進行中.md)に着手宣言し、終了時に消す。保管庫がなくても動く。"""
+    from scripts import ledger_sync
+    wine_vault = vault.vault_path() if _infer_category(label, prompt) == "ワイン" else None
+    with ledger_sync.work_declared(wine_vault, "ai-org", label):
+        return _run_agent(agent_name, prompt, label, max_continuations)
+
+
+def _run_agent(agent_name: str, prompt: str, label: str, max_continuations: int = 3) -> str:
     system = load_agent(agent_name)
 
     # 途中の制作物があれば読み込み、続きから書かせる（ワイン/コーヒーのみ対象）
@@ -316,6 +324,36 @@ def notion_import_task():
         print(f"  📥 Notion取り込み: {sync(vault_dir, lambda m: print('   ' + m))}")
     except Exception as e:
         _report_failure("Notion→Obsidian取り込み", e)
+
+
+def _ledger_job(label: str, fn_name: str):
+    """台帳同期ジョブの共通部分。保管庫が未設定ならスキップ、例外は失敗記録へ。"""
+    try:
+        vault_dir = vault.vault_path()
+        if not vault_dir:
+            print(f"  ⏭️ {label}: WINE_VAULT_PATH 未設定のためスキップ")
+            return
+        from scripts import ledger_sync
+        lines = []
+        getattr(ledger_sync, fn_name)(vault_dir, log=lines.append)
+        notable = [l for l in lines if not l.startswith("同期待ち") and "0件 / 保存先未確認0件 / 状況古い0件" not in l]
+        if notable:  # 3分ごとの空振りでログを埋めない
+            print(f"  📒 {label}:\n" + "\n".join("   " + l for l in notable))
+            save_log("\n".join(notable), label)
+    except Exception as e:
+        _report_failure(label, e)
+
+
+def ledger_scan_task():
+    _ledger_job("台帳:新規ファイル検知", "run_scan")
+
+
+def ledger_reconcile_task():
+    _ledger_job("台帳:投稿状況の照合", "run_reconcile")
+
+
+def ledger_integrity_task():
+    _ledger_job("台帳:整合チェック", "run_integrity")
 
 
 def wednesday_task():
@@ -633,6 +671,9 @@ def register_schedules(coffee_enabled: bool = False, video_enabled: bool = False
     schedule.every().friday.at("09:00").do(friday_task)
     schedule.every().sunday.at("20:00").do(sunday_task)
     schedule.every().sunday.at("21:00").do(notion_import_task)
+    schedule.every(3).minutes.do(ledger_scan_task)
+    schedule.every().day.at("08:30").do(ledger_reconcile_task)
+    schedule.every().day.at("08:40").do(ledger_integrity_task)
     schedule.every().tuesday.at("09:30").do(tuesday_express_task)
     schedule.every().tuesday.at("13:00").do(tuesday_note_task)
     if video_enabled:
@@ -658,6 +699,7 @@ def main():
     print("月09:00 テーマ決定 / 月09:30 州別ワイン紹介 / 火09:00 台本")
     print("水08:45 Instagram Insights同期 / 水09:00 レビュー通知 / 金09:00 SNS投稿文 / 日20:00 反応分析")
     print("火 09:30 ワインExpress素材 / 火 13:00 ワインnote記事 / 日21:00 NotionをObsidianへ取り込み")
+    print("台帳: 3分ごと 新規ファイル検知 / 毎日08:30 投稿状況の照合 / 毎日08:40 整合チェック")
     print("火 11:00 ワイン動画素材: " + ("有効" if video_enabled else "停止中（VIDEO_ENABLED=1で再開）"))
     print("コーヒー全般: " + ("有効" if coffee_enabled else "停止中（AI会社へ移行。COFFEE_ENABLED=1で再開）"))
     print("停止するには Ctrl+C")
