@@ -3,13 +3,18 @@
 保管庫は WINE_VAULT_PATH で指定する。未設定・存在しない・書き込み不可のときは
 例外を出さず「台帳なし」として扱う(従来動作を壊さない)。
 """
+import fcntl
+import hashlib
 import os
 import re
+import tempfile
+from contextlib import contextmanager
 from typing import Optional
 
 SEP = "｜"
 MIN_COLS = 5  # B-roll.md が5列、他は6列
 _STOP = {"a", "the", "of", "in", "on", "with", "and"}
+APPEND_ONLY = {"B-roll.md", "投稿テーマ.md"}  # ai-org の追記専用。行の書き換えはしない
 
 
 def vault_path() -> Optional[str]:
@@ -21,20 +26,66 @@ def _ledger(vault: str, ledger_file: str) -> str:
     return os.path.join(vault, "01_台帳", ledger_file)
 
 
+@contextmanager
+def file_lock(path: str):
+    """path ごとの排他ロック。ロックファイルは保管庫(iCloud同期)の外に置く。"""
+    name = hashlib.sha1(os.path.abspath(path).encode("utf-8")).hexdigest()
+    lock_path = os.path.join(tempfile.gettempdir(), f"wine-vault-{name}.lock")
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)  # クローズでロックも解放される
+
+
+def _clean(c) -> str:
+    return re.sub(r"[｜\r\n]+", " ", str(c)).strip()
+
+
 def append_row(vault: Optional[str], ledger_file: str, cols: list) -> bool:
     if not vault:
         return False
-    clean = [re.sub(r"[｜\r\n]+", " ", str(c)).strip() for c in cols]
+    clean = [_clean(c) for c in cols]
     path = _ledger(vault, ledger_file)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        text = SEP.join(clean) + "\n"
-        if not os.path.exists(path):
-            text = f"# {ledger_file}\n" + text
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(text)
+        with file_lock(path):
+            text = SEP.join(clean) + "\n"
+            if not os.path.exists(path):
+                text = f"# {ledger_file}\n" + text
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(text)
         return True
     except OSError:
+        return False
+
+
+def update_row_status(vault: Optional[str], ledger_file: str, name: str, location: str, new_status: str) -> bool:
+    """名称(列0)と場所(列4)が一致する行の最終列(使用状況)を差し替える。追記専用ファイルは拒否。"""
+    if not vault or ledger_file in APPEND_ONLY:
+        return False
+    path = _ledger(vault, ledger_file)
+    try:
+        with file_lock(path):
+            with open(path, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            changed = False
+            for i, line in enumerate(lines):
+                cols = [c.strip() for c in line.split(SEP)]
+                if (not changed and len(cols) >= MIN_COLS and not line.startswith("#")
+                        and cols[0] == _clean(name) and cols[4] == _clean(location)):
+                    cols[-1] = _clean(new_status)
+                    lines[i] = SEP.join(cols)
+                    changed = True
+            if not changed:
+                return False
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines))
+            os.replace(tmp, path)
+        return True
+    except (OSError, UnicodeDecodeError):
         return False
 
 
@@ -55,6 +106,10 @@ def read_rows(vault: Optional[str], ledger_file: str, limit: int = 10) -> list:
         if len(cols) >= MIN_COLS:
             rows.append(cols)
     return rows[-limit:] if limit > 0 else []
+
+
+def all_rows(vault: Optional[str], ledger_file: str) -> list:
+    return read_rows(vault, ledger_file, 10**6)
 
 
 def slug_words(video_url: str) -> set:

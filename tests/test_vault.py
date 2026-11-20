@@ -62,3 +62,48 @@ def test_ledger_summary_formats_recent_rows(tmp_path):
         vault.append_row(str(tmp_path), "投稿テーマ.md", [n, "テーマ", f"切り口{n}", "d", "x", "u"])
     assert vault.ledger_summary(str(tmp_path), limit=2) == "・B（切り口B）\n・C（切り口C）"
     assert vault.ledger_summary(None) == ""
+
+
+def _rows(tmp_path):
+    vault.append_row(str(tmp_path), "シリーズ.md", ["A", "リール", "x", "2026-11-01", "/p/a", "制作済み(未投稿)"])
+    vault.append_row(str(tmp_path), "シリーズ.md", ["B", "リール", "y", "2026-11-02", "/p/b", "登録済み"])
+
+
+def test_update_row_status_rewrites_only_matching_row(tmp_path):
+    _rows(tmp_path)
+    assert vault.update_row_status(str(tmp_path), "シリーズ.md", "A", "/p/a", "投稿済み(2026-11-20)") is True
+    rows = vault.all_rows(str(tmp_path), "シリーズ.md")
+    assert rows[0][5] == "投稿済み(2026-11-20)" and rows[0][:5] == ["A", "リール", "x", "2026-11-01", "/p/a"]
+    assert rows[1][5] == "登録済み"
+    text = (tmp_path / "01_台帳" / "シリーズ.md").read_text(encoding="utf-8")
+    assert text.startswith("# シリーズ.md\n")
+
+
+def test_update_row_status_refuses_append_only_files(tmp_path):
+    vault.append_row(str(tmp_path), "投稿テーマ.md", ["A", "t", "x", "2026-11-01", "/p/a", "未投稿"])
+    before = (tmp_path / "01_台帳" / "投稿テーマ.md").read_text(encoding="utf-8")
+    assert vault.update_row_status(str(tmp_path), "投稿テーマ.md", "A", "/p/a", "投稿済み") is False
+    assert vault.update_row_status(str(tmp_path), "B-roll.md", "A", "/p/a", "x") is False
+    assert (tmp_path / "01_台帳" / "投稿テーマ.md").read_text(encoding="utf-8") == before
+
+
+def test_update_row_status_returns_false_when_no_match_or_no_vault(tmp_path):
+    _rows(tmp_path)
+    assert vault.update_row_status(str(tmp_path), "シリーズ.md", "Z", "/p/z", "x") is False
+    assert vault.update_row_status(None, "シリーズ.md", "A", "/p/a", "x") is False
+    assert vault.update_row_status(str(tmp_path), "無い.md", "A", "/p/a", "x") is False
+
+
+def _append_many(path, tag):
+    import vault as v
+    for i in range(25):
+        v.append_row(path, "シリーズ.md", [f"{tag}-{i}", "リール", "x", "2026-11-01", "/p", "登録済み"])
+
+
+def test_concurrent_appends_do_not_lose_rows(tmp_path):
+    import multiprocessing
+    ps = [multiprocessing.Process(target=_append_many, args=(str(tmp_path), f"p{n}")) for n in range(4)]
+    [p.start() for p in ps]
+    [p.join() for p in ps]
+    rows = vault.all_rows(str(tmp_path), "シリーズ.md")
+    assert len(rows) == 100 and all(len(r) == 6 for r in rows)
