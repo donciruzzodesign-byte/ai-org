@@ -1,3 +1,4 @@
+import contextlib
 import os
 import schedule
 import time
@@ -13,6 +14,7 @@ from tools_video import VIDEO_TOOL_DEFINITIONS, VIDEO_TOOL_DEFINITIONS_FREE, exe
 from tools_express import generate_weekly_assets, parse_creator_metadata
 from tools_instagram import sync_instagram_insights
 import vault
+from scripts import org_status, retry_failed
 
 _RETRY_DELAYS = [15, 30, 60]
 _NON_RETRYABLE_STATUS_CODES = {400, 401, 403, 404, 422}
@@ -119,7 +121,7 @@ def run_agent(agent_name: str, prompt: str, label: str, max_continuations: int =
     """ワインのタスクは台帳(02_進行中.md)に着手宣言し、終了時に消す。保管庫がなくても動く。"""
     from scripts import ledger_sync
     wine_vault = vault.vault_path() if _infer_category(label, prompt) == "ワイン" else None
-    with ledger_sync.work_declared(wine_vault, "ai-org", label):
+    with org_status.running(agent_name, label), ledger_sync.work_declared(wine_vault, "ai-org", label):
         return _run_agent(agent_name, prompt, label, max_continuations)
 
 
@@ -239,8 +241,11 @@ def _run_agent(agent_name: str, prompt: str, label: str, max_continuations: int 
     return final_text
 
 
+_context_date = None  # やり直し中は、失敗した日のログを文脈にする
+
+
 def _read_todays_log() -> str:
-    now = datetime.now()
+    now = _context_date or datetime.now()
     log_path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
         "logs", now.strftime("%Y-%m"), now.strftime("%Y-%m-%d") + ".txt"
@@ -307,7 +312,8 @@ def instagram_insights_task():
             print("  ⏭️ Instagram Insights同期: 環境変数未設定のためスキップ")
             return
         since_date = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
-        summary = sync_instagram_insights(ig_user_id, access_token, sheet_id, service_account_json_path, since_date)
+        with org_status.running("sync", "Instagram Insights同期"):
+            summary = sync_instagram_insights(ig_user_id, access_token, sheet_id, service_account_json_path, since_date)
         print(f"  📊 Instagram Insights同期: {summary}")
     except Exception as e:
         _report_failure("Instagram Insights同期", e)
@@ -321,9 +327,43 @@ def notion_import_task():
             print("  ⏭️ Notion取り込み: WINE_VAULT_PATH 未設定のためスキップ")
             return
         from scripts.import_notion_to_vault import sync
-        print(f"  📥 Notion取り込み: {sync(vault_dir, lambda m: print('   ' + m))}")
+        with org_status.running("sync", "Notion→Obsidian取り込み"):
+            print(f"  📥 Notion取り込み: {sync(vault_dir, lambda m: print('   ' + m))}")
     except Exception as e:
         _report_failure("Notion→Obsidian取り込み", e)
+
+
+def _vault_readable(vault_dir: str) -> bool:
+    """macOSの権限がないと、フォルダはあるのに中身が読めない。"""
+    try:
+        os.listdir(vault_dir)
+        return True
+    except OSError:
+        return False
+
+
+def retry_failed_tasks():
+    """直近7日の失敗を1回だけやり直す。やり直しも失敗した場合は、それ以上繰り返さない。"""
+    global _context_date
+    root = os.path.dirname(os.path.abspath(__file__))
+    logs, state = os.path.join(root, "logs"), os.path.join(root, "logs", "retried.json")
+    try:
+        for label, func_name, date, key in retry_failed.pending(logs, state, datetime.now()):
+            vault_dir = vault.vault_path()
+            if func_name == "notion_import_task" and vault_dir and not _vault_readable(vault_dir):
+                continue  # 権限が直るまで、やり直しの1回を使わない
+            print(f"  🔁 やり直し: {label}（{date}の失敗）")
+            retry_failed.mark(state, key)  # 先に記録: 途中で落ちても繰り返さない
+            _context_date = datetime.strptime(date, "%Y-%m-%d")
+            try:
+                globals()[func_name]()
+            finally:
+                _context_date = None
+            for again in retry_failed.pending(logs, state, datetime.now()):
+                if again[0] == label:
+                    retry_failed.mark(state, again[3])
+    except Exception as e:  # やり直しの不具合でスケジューラーを止めない
+        print(f"  ⚠️ やり直し処理に失敗: {e}")
 
 
 def _ledger_job(label: str, fn_name: str):
@@ -333,9 +373,14 @@ def _ledger_job(label: str, fn_name: str):
         if not vault_dir:
             print(f"  ⏭️ {label}: WINE_VAULT_PATH 未設定のためスキップ")
             return
+        if not _vault_readable(vault_dir):  # 組織図を赤くする(3分ごとなのでNotionには書かない)
+            with contextlib.suppress(PermissionError), org_status.running("ledger", label):
+                raise PermissionError("ワイン台帳を読めません(Macのフルディスクアクセス未設定)")
+            return
         from scripts import ledger_sync
         lines = []
-        getattr(ledger_sync, fn_name)(vault_dir, log=lines.append)
+        with org_status.running("ledger", label):
+            getattr(ledger_sync, fn_name)(vault_dir, log=lines.append)
         notable = [l for l in lines if not l.startswith("同期待ち") and "0件 / 保存先未確認0件 / 状況古い0件" not in l]
         if notable:  # 3分ごとの空振りでログを埋めない
             print(f"  📒 {label}:\n" + "\n".join("   " + l for l in notable))
@@ -489,7 +534,8 @@ def tuesday_video_task():
         date_str = datetime.now().strftime("%Y-%m-%d")
         output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", f"{date_str}-wine")
         allow_paid_video = consume_paid_video_flag()
-        run_video_agent(script, "イタリアワイン", output_dir, allow_paid_video=allow_paid_video)
+        with org_status.running("video", "火曜：ワイン動画素材生成"):
+            run_video_agent(script, "イタリアワイン", output_dir, allow_paid_video=allow_paid_video)
     except Exception as e:
         _report_failure("火曜：ワイン動画素材生成", e)
 
@@ -500,7 +546,8 @@ def coffee_tuesday_video_task():
         date_str = datetime.now().strftime("%Y-%m-%d")
         output_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", f"{date_str}-coffee")
         allow_paid_video = consume_paid_video_flag()
-        run_video_agent(script, "イタリアコーヒー", output_dir, allow_paid_video=allow_paid_video)
+        with org_status.running("video", "火曜：コーヒー動画素材生成"):
+            run_video_agent(script, "イタリアコーヒー", output_dir, allow_paid_video=allow_paid_video)
     except Exception as e:
         _report_failure("火曜：コーヒー動画素材生成", e)
 
@@ -513,12 +560,13 @@ def tuesday_express_task():
             print("  ⚠️ Express: メタデータが見つかりませんでした。スキップします。")
             return
         date_str = datetime.now().strftime("%Y-%m-%d")
-        results = generate_weekly_assets(
-            title=meta["title"],
-            subtitle=meta["subtitle"],
-            date_str=date_str,
-            theme=meta["theme"],
-        )
+        with org_status.running("express", "火曜：Express素材生成"):
+            results = generate_weekly_assets(
+                title=meta["title"],
+                subtitle=meta["subtitle"],
+                date_str=date_str,
+                theme=meta["theme"],
+            )
         for r in results:
             print(f"  🎨 {r}")
         save_log("\n".join(results), "火曜：Express素材生成（ワイン）")
@@ -534,12 +582,13 @@ def coffee_tuesday_express_task():
             print("  ⚠️ Express: メタデータが見つかりませんでした。スキップします。")
             return
         date_str = datetime.now().strftime("%Y-%m-%d")
-        results = generate_weekly_assets(
-            title=meta["title"],
-            subtitle=meta["subtitle"],
-            date_str=date_str,
-            theme=meta["theme"],
-        )
+        with org_status.running("express", "火曜：Express素材生成"):
+            results = generate_weekly_assets(
+                title=meta["title"],
+                subtitle=meta["subtitle"],
+                date_str=date_str,
+                theme=meta["theme"],
+            )
         for r in results:
             print(f"  🎨 {r}")
         save_log("\n".join(results), "火曜：Express素材生成（コーヒー）")
@@ -705,9 +754,15 @@ def main():
     print("停止するには Ctrl+C")
     print("=" * 50)
 
+    retry_due = True  # 起動時と、スリープ復帰後(60秒の待機が10分以上かかった)にやり直す
     while True:
+        org_status.heartbeat(schedule.jobs)
         schedule.run_pending()
-        time.sleep(60)
+        before = time.time()
+        time.sleep(60)  # 起動直後・復帰直後はネットワークが未接続なことがあるので、待ってから
+        if retry_due or time.time() - before > 600:
+            retry_failed_tasks()
+            retry_due = False
 
 
 if __name__ == "__main__":

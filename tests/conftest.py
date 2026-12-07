@@ -27,6 +27,7 @@ def _no_real_side_effects(monkeypatch, tmp_path):
         finally:
             runner.__file__ = original
 
+    monkeypatch.setattr("scripts.org_status.PATH", str(tmp_path / "status.json"))
     monkeypatch.delenv("WINE_VAULT_PATH", raising=False)  # 本物のワイン台帳(Obsidian)へ書かない。必要なテストは自分で設定する
     monkeypatch.setattr(runner, "save_to_notion", lambda *a, **k: "(テスト: Notion保存なし)")
     monkeypatch.setattr(runner, "save_log", save_log_in_tmp)

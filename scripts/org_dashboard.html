@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUBOCCI AI組織図</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: radial-gradient(1200px 700px at 50% 30%, #14315c, #0a1730 70%); color: #e6f4ff;
+  font: 14px/1.6 -apple-system, "Hiragino Sans", sans-serif; min-height: 100vh; padding: 20px; }
+header { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
+h1 { font-size: 24px; margin-right: auto; }
+.pill { border: 1px solid currentColor; border-radius: 40px; padding: 3px 14px; }
+button { background: #17c3c9; color: #04222b; border: 0; border-radius: 6px; padding: 7px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+svg { display: block; width: 100%; max-width: 1280px; margin: 8px auto; }
+.node { cursor: pointer; color: var(--c); }
+.node:focus { outline: none; }
+.node:focus-visible .top, .node.selected .top { stroke: #fff; stroke-width: 3; }
+.wire { fill: none; stroke: var(--c); stroke-width: 2; opacity: .35; }
+.flow { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 3 22; opacity: 0; }
+.running .flow { opacity: 1; animation: flow .9s linear infinite; }
+.running .bot { animation: bob .8s ease-in-out infinite alternate; }
+.running .ring { opacity: 1; animation: pulse 1.4s ease-out infinite; }
+.running .top { fill-opacity: .55; }
+.ring { fill: none; stroke: var(--c); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.stopped { --c: #6b7894 !important; opacity: .55; }
+.error { --c: #ff5d73 !important; }
+.error .top { fill-opacity: .5; }
+.name { fill: #fff; font-size: 17px; font-weight: 700; text-anchor: middle; }
+.state { fill: currentColor; font-size: 13px; text-anchor: middle; }
+@keyframes flow { to { stroke-dashoffset: -25; } }
+@keyframes bob { to { transform: translateY(-7px); } }
+@keyframes pulse { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; max-width: 1280px; margin: 0 auto; }
+section { background: rgba(255,255,255,.06); border: 1px solid rgba(120,200,255,.25); border-radius: 12px; padding: 14px 16px; }
+h2 { font-size: 15px; color: #6fe6d2; margin-bottom: 8px; }
+li { list-style: none; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); overflow-wrap: anywhere; }
+li small { color: #9db4d0; margin-right: 8px; }
+li.bad { color: #ff8fa0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CUBOCCI STUDIO ｜ AIエージェント組織図</h1>
+  <span class="pill" id="runner" role="status">確認中…</span>
+  <button id="demo">デモで動かす</button>
+</header>
+<svg id="chart" viewBox="0 0 1200 700" aria-label="エージェント組織図"></svg>
+<main>
+  <section><h2 id="detail-title">エージェントをクリック</h2><ul id="detail"></ul></section>
+  <section><h2>次の実行予定</h2><ul id="next"></ul></section>
+  <section><h2>直近の警告・エラー(ログに日時なし・新しい順)</h2><ul id="warn"></ul></section>
+</main>
+<script>
+// id, 名前, 役割, x, y, 色
+const AGENTS = [
+  ["ceo", "CEO", "全体指揮(app.py で手動)", 600, 105, "#4aa8ff"],
+  ["sommelier", "ソムリエ", "ワインの知識・テーマ", 230, 175, "#ff8fb4"],
+  ["creator", "クリエイター", "台本・note記事", 970, 175, "#2fe0d0"],
+  ["marketer", "マーケター", "SNS投稿・反応分析", 150, 370, "#6fe68f"],
+  ["express", "Express", "週次の画像素材", 1050, 370, "#f0c56a"],
+  ["barista", "バリスタ", "コーヒー", 250, 565, "#c99b6b"],
+  ["ledger", "台帳係", "ワイン台帳の自動同期", 480, 605, "#8f9bff"],
+  ["sync", "同期係", "Insights・Notion取り込み", 720, 605, "#59d4ff"],
+  ["video", "動画", "画像・B-roll・AE素材", 950, 565, "#c58bff"],
+];
+const HUB = [600, 355];
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const chart = $("chart"), nodes = {};
+let data = null, selected = "sommelier", demo = null;
+
+function el(parent, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text) e.textContent = text;
+  return parent.appendChild(e);
+}
+const diamond = (w, h, dy = 0) => `0,${dy - h} ${w},${dy} 0,${dy + h} ${-w},${dy}`;
+function platform(g, w, h) {
+  el(g, "polygon", { points: `${-w},0 0,${h} ${w},0 ${w},14 0,${h + 14} ${-w},14`, fill: "currentColor", "fill-opacity": .35 });
+  el(g, "polygon", { class: "top", points: diamond(w, h), fill: "currentColor", "fill-opacity": .18, stroke: "currentColor", "stroke-width": 1.5 });
+}
+function robot(g, x) {
+  const bot = el(el(g, "g", { transform: `translate(${x},0)` }), "g", { class: "bot" });
+  const part = (tag, a) => el(bot, tag, Object.assign({ fill: "currentColor" }, a));
+  part("rect", { x: -13, y: -14, width: 9, height: 24, rx: 4 });
+  part("rect", { x: 4, y: -14, width: 9, height: 24, rx: 4 });
+  part("rect", { x: -17, y: -48, width: 34, height: 37, rx: 12 });
+  part("rect", { x: -26, y: -45, width: 8, height: 27, rx: 4, "fill-opacity": .7 });
+  part("rect", { x: 18, y: -45, width: 8, height: 27, rx: 4, "fill-opacity": .7 });
+  part("circle", { cx: 0, cy: -63, r: 14 });
+  part("rect", { x: -9, y: -68, width: 18, height: 8, rx: 4, fill: "#06142b" });
+  part("circle", { cx: -4, cy: -64, r: 2, fill: "#fff" });
+  part("circle", { cx: 4, cy: -64, r: 2, fill: "#fff" });
+}
+
+// 配線を先に描き、その上にハブと各エージェントを重ねる
+for (const [id, , , x, y, color] of AGENTS) {
+  const g = el(chart, "g", { style: `--c:${color}` });
+  const d = `M${HUB[0]},${HUB[1]} L${(HUB[0] + x) / 2},${HUB[1]} L${x},${y}`;
+  el(g, "path", { class: "wire", d });
+  el(g, "path", { class: "flow", d });
+  nodes[id] = { wire: g };
+}
+const hub = el(chart, "g", { class: "node", style: "--c:#2fe0d0", transform: `translate(${HUB})` });
+el(hub, "ellipse", { class: "ring", rx: 190, ry: 95 });
+platform(hub, 180, 92);
+el(hub, "text", { class: "name", y: -4 }, "スケジューラー");
+const hubState = el(hub, "text", { class: "state", y: 22 });
+
+for (const [id, name, role, x, y, color] of AGENTS) {
+  const g = el(chart, "g", { class: "node", style: `--c:${color}`, transform: `translate(${x},${y})`,
+    tabindex: 0, role: "button", "aria-label": `${name} ${role}` });
+  el(g, "ellipse", { class: "ring", rx: 90, ry: 45 });
+  platform(g, 85, 42);
+  robot(g, 0);
+  el(g, "text", { class: "name", y: 62 }, name);
+  nodes[id].node = g;
+  nodes[id].state = el(g, "text", { class: "state", y: 81 });
+  nodes[id].name = name;
+  nodes[id].role = role;
+  g.onclick = () => { selected = id; render(); };
+  g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selected = id; render(); } };
+}
+
+const short = iso => iso.slice(5, 16).replace("T", " ").replace("-", "/");
+function stateOf(id) {
+  if (demo) return demo === id ? ["running", "● 実行中(デモ)"] : ["", "待機"];
+  const rec = data.agents[id], last = (data.history[id] || [])[0];
+  if (rec && rec.running) return ["running", "● 実行中"];
+  if (id !== "ceo" && !data.jobs.some(j => j.agent === id)) return ["stopped", "停止中"];
+  const recAt = rec ? rec.started.replace("T", " ").slice(0, 16) : "";
+  const failed = rec && (!last || recAt >= last.at) ? !!(rec.error || !rec.ended) : !!(last && last.failed);
+  if (failed) return ["error", "✕ 前回失敗"];
+  if (id === "ceo") return ["", "手動のみ"];
+  return ["", "待機中"];
+}
+function list(id, rows) {
+  const ul = $(id);
+  ul.replaceChildren(...(rows.length ? rows : [["", "記録なし"]]).map(([when, text, bad]) => {
+    const li = document.createElement("li"), small = document.createElement("small");
+    small.textContent = when;
+    li.append(small, text);
+    if (bad) li.className = "bad";
+    return li;
+  }));
+}
+function render() {
+  if (!data) return;
+  for (const [id] of AGENTS) {
+    const [cls, text] = stateOf(id), n = nodes[id];
+    n.node.setAttribute("class", `node ${cls}${id === selected ? " selected" : ""}`);
+    n.wire.setAttribute("class", cls);
+    n.state.textContent = text;
+  }
+  const up = data.runner_alive;
+  $("runner").textContent = demo ? "デモ表示中(実際の状況ではありません)" : up ? "● スケジューラー稼働中" : "✕ スケジューラー停止";
+  $("runner").style.color = demo ? "#f0c56a" : up ? "#6fe68f" : "#ff5d73";
+  hubState.textContent = up ? "稼働中 (runner.py)" : "停止している";
+  hub.setAttribute("class", up ? "node running" : "node error");
+
+  const n = nodes[selected], rec = data.agents[selected];
+  $("detail-title").textContent = `${n.name}｜${n.role}`;
+  const rows = (data.history[selected] || []).map(h => [h.at.slice(5), h.label + (h.failed ? "(失敗)" : ""), h.failed]);
+  if (rec) rows.unshift([short(rec.started), `${rec.label}：${rec.running ? "実行中" : rec.error ? "失敗 " + rec.error : rec.ended ? "完了" : "中断"}`, !!rec.error]);
+  list("detail", rows);
+  list("next", data.jobs.filter(j => j.agent !== "ledger" || j.name !== "新規ファイル検知")
+    .slice(0, 8).map(j => [short(j.next), `${nodes[j.agent].name}：${j.name}`]));
+  list("warn", data.warnings.map(w => ["", w, w.includes("❌")]));
+}
+async function poll() {
+  try {
+    data = await (await fetch("/status", { cache: "no-store" })).json();
+    render();
+  } catch (e) {
+    $("runner").textContent = "画面の更新が止まっています(組織図を開き直してください)";
+    $("runner").style.color = "#ff5d73";
+  }
+  setTimeout(poll, 2000);
+}
+$("demo").onclick = () => {
+  if (demo || !data) return;
+  let i = 0;
+  const step = () => {
+    demo = i < AGENTS.length ? AGENTS[i++][0] : null;
+    if (demo) { selected = demo; setTimeout(step, 1600); }
+    render();
+  };
+  step();
+};
+poll();
+</script>
+</body>
+</html>

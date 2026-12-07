@@ -2,6 +2,7 @@ import os
 import anthropic
 from tools import TOOL_DEFINITIONS, execute_tool, save_to_notion
 from runner import collab_task
+from scripts import org_status
 
 def _load_env():
     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
@@ -81,49 +82,50 @@ def chat(agent_id: str, label: str) -> bool:
         history.append({"role": "user", "content": user_input})
 
         # ツール使用ループ
-        while True:
-            with client.messages.stream(
-                model=MODEL,
-                max_tokens=32000,
-                system=system_prompt,
-                tools=TOOL_DEFINITIONS,
-                messages=history,
-            ) as stream:
-                response = stream.get_final_message()
+        with org_status.running(agent_id, "対話：app.py"):
+            while True:
+                with client.messages.stream(
+                    model=MODEL,
+                    max_tokens=32000,
+                    system=system_prompt,
+                    tools=TOOL_DEFINITIONS,
+                    messages=history,
+                ) as stream:
+                    response = stream.get_final_message()
 
-            if response.stop_reason == "tool_use":
-                history.append({"role": "assistant", "content": response.content})
+                if response.stop_reason == "tool_use":
+                    history.append({"role": "assistant", "content": response.content})
 
-                tool_results = []
-                for block in response.content:
-                    if block.type == "tool_use":
-                        values = list(block.input.values())
-                        query_preview = str(values[0])[:50] if values else "(引数なし)"
-                        print(f"\n{TOOL_LABEL.get(block.name, block.name)}: {query_preview}...")
-                        try:
-                            result = execute_tool(block.name, block.input)
-                        except Exception as e:
-                            result = f"ツール実行エラー（{block.name}）: {e}"
-                            print(f"⚠️ {result}")
-                        tool_results.append({
-                            "type": "tool_result",
-                            "tool_use_id": block.id,
-                            "content": result
-                        })
+                    tool_results = []
+                    for block in response.content:
+                        if block.type == "tool_use":
+                            values = list(block.input.values())
+                            query_preview = str(values[0])[:50] if values else "(引数なし)"
+                            print(f"\n{TOOL_LABEL.get(block.name, block.name)}: {query_preview}...")
+                            try:
+                                result = execute_tool(block.name, block.input)
+                            except Exception as e:
+                                result = f"ツール実行エラー（{block.name}）: {e}"
+                                print(f"⚠️ {result}")
+                            tool_results.append({
+                                "type": "tool_result",
+                                "tool_use_id": block.id,
+                                "content": result
+                            })
 
-                history.append({"role": "user", "content": tool_results})
+                    history.append({"role": "user", "content": tool_results})
 
-            else:
-                final_text = next(
-                    (b.text for b in response.content if hasattr(b, "text")), ""
-                )
-                history.append({"role": "assistant", "content": final_text})
-                print(f"\n{label}: {final_text}")
-                from datetime import datetime
-                title = f"{label} - {datetime.now().strftime('%Y-%m-%d %H:%M')}"
-                notion_result = save_to_notion(title, final_text, status="要確認")
-                print(f"\n📝 Notion: {notion_result}")
-                break
+                else:
+                    final_text = next(
+                        (b.text for b in response.content if hasattr(b, "text")), ""
+                    )
+                    history.append({"role": "assistant", "content": final_text})
+                    print(f"\n{label}: {final_text}")
+                    from datetime import datetime
+                    title = f"{label} - {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+                    notion_result = save_to_notion(title, final_text, status="要確認")
+                    print(f"\n📝 Notion: {notion_result}")
+                    break
 
 
 if __name__ == "__main__":

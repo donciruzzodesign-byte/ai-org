@@ -1,4 +1,5 @@
 import os
+import pathlib
 import re
 import shutil
 from typing import Optional
@@ -11,7 +12,8 @@ PRIMARY = "#6B1A2A"
 ACCENT = "#C9A84C"
 BACKGROUND = "#F5F0E8"
 TEXT = "#2C2C2C"
-BRAND = "CUBOCCI STUDIO"
+BRAND = "@italian.wine.ciro"
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 def _ensure_dir(path: str) -> None:
@@ -120,6 +122,23 @@ def svg_to_png(svg_path: str, png_path: str) -> str:
         return png_path
     except (OSError, ImportError):
         pass
+
+    # qlmanage は正方形に切り抜くので、先にChromeでSVGの実寸どおりに書き出す
+    with open(svg_path, encoding="utf-8") as f:
+        size = re.search(r'<svg[^>]*\swidth="(\d+)"[^>]*\sheight="(\d+)"', f.read())
+    if size and os.path.exists(CHROME):
+        _ensure_dir(os.path.dirname(os.path.abspath(png_path)))
+        try:
+            subprocess.run(
+                [CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                 f"--window-size={size[1]},{size[2]}", f"--screenshot={os.path.abspath(png_path)}",
+                 pathlib.Path(svg_path).resolve().as_uri()],
+                capture_output=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired:
+            pass
+        if os.path.exists(png_path):
+            return png_path
 
     # Fallback: use qlmanage (macOS Quick Look, no extra dependencies)
     ql_path = shutil.which("qlmanage")
