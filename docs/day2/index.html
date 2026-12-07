@@ -86,6 +86,10 @@ figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
 ul.bullets { list-style: none; }
 ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
 ul.bullets li::before { content: "◆"; color: var(--gold); position: absolute; left: 0; font-size: 12px; top: 14px; }
+/* 理想のリスト：文章の右側に写真 */
+ul.bullets li.pic { display: flex; align-items: flex-start; gap: 12px; }
+ul.bullets li.pic div { flex: 1; }
+ul.bullets li.pic img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
 ul.bullets.x li::before { content: "✕"; color: var(--red); font-size: 13px; top: 12px; }
 
 /* ニュース */
@@ -239,12 +243,12 @@ p { text-wrap: pretty; word-break: auto-phrase; }
     </ul>
     <p style="margin-top:1.4em"><span class="ph">こんな</span><span class="ph">状態で</span><span class="ph">悩んでいる</span><span class="ph">あなたも、</span></p>
     <ul class="bullets">
-      <li><span class="ph">品種の</span><span class="ph">名前を</span><span class="ph">見て、</span><span class="ph">味わいが</span><span class="ph">想像できる</span></li>
-      <li><span class="ph">今夜の</span><span class="ph">料理に</span><span class="ph">合う</span><span class="ph">ワインが、</span><span class="ph">自然と</span><span class="ph">思い浮かぶ</span></li>
-      <li><span class="ph">値段に</span><span class="ph">振り回されず、</span><span class="ph">自分の</span><span class="ph">気分と</span><span class="ph">好みで</span><span class="ph">1本を</span><span class="ph">選べる</span></li>
-      <li><span class="ph">友人の</span><span class="ph">好みを</span><span class="ph">聞いて、</span><span class="ph">「それなら、</span><span class="ph">この</span><span class="ph">品種が</span><span class="ph">好きだと</span><span class="ph">思うよ」とおすすめできる</span></li>
-      <li><span class="ph">何気ない</span><span class="ph">週末の</span><span class="ph">夕食が、</span><span class="ph">ワイン一本で</span><span class="ph">ちょっとした</span><span class="ph">特別な</span><span class="ph">時間に</span><span class="ph">変わる</span></li>
-      <li><span class="ph">「次は</span><span class="ph">どんな</span><span class="ph">ワインを</span><span class="ph">飲もうか？」と、</span><span class="ph">二人で</span><span class="ph">楽しめる</span><span class="ph">新しい</span><span class="ph">趣味が</span><span class="ph">できる</span></li>
+      <li class="pic"><div><span class="ph">品種の</span><span class="ph">名前を</span><span class="ph">見て、</span><span class="ph">味わいが</span><span class="ph">想像できる</span></div><img src="assets/ideal1.jpg" alt="ボトルを手に、味わいを思い浮かべて目を閉じる女性" width="100" height="100"></li>
+      <li class="pic"><div><span class="ph">今夜の</span><span class="ph">料理に</span><span class="ph">合う</span><span class="ph">ワインが、</span><span class="ph">自然と</span><span class="ph">思い浮かぶ</span></div><img src="assets/ideal2.jpg" alt="料理をしながら、横のワインに目を向ける女性" width="100" height="100"></li>
+      <li class="pic"><div><span class="ph">値段に</span><span class="ph">振り回されず、</span><span class="ph">自分の</span><span class="ph">気分と</span><span class="ph">好みで</span><span class="ph">1本を</span><span class="ph">選べる</span></div><img src="assets/ideal3.jpg" alt="棚からワインを選ぶ女性" width="100" height="100"></li>
+      <li class="pic"><div><span class="ph">友人の</span><span class="ph">好みを</span><span class="ph">聞いて、</span><span class="ph">「それなら、</span><span class="ph">この</span><span class="ph">品種が</span><span class="ph">好きだと</span><span class="ph">思うよ」と</span><span class="ph">おすすめできる</span></div><img src="assets/ideal4.jpg" alt="友人にワインをすすめる女性" width="100" height="100"></li>
+      <li class="pic"><div><span class="ph">何気ない</span><span class="ph">週末の</span><span class="ph">夕食が、</span><span class="ph">ワイン一本で</span><span class="ph">ちょっとした</span><span class="ph">特別な</span><span class="ph">時間に</span><span class="ph">変わる</span></div><img src="assets/ideal5.jpg" alt="週末の夕食で乾杯する二人" width="100" height="100"></li>
+      <li class="pic"><div><span class="ph">「次は</span><span class="ph">どんな</span><span class="ph">ワインを</span><span class="ph">飲もうか？」と、</span><span class="ph">二人で</span><span class="ph">楽しめる</span><span class="ph">新しい</span><span class="ph">趣味が</span><span class="ph">できる</span></div><img src="assets/ideal6.jpg" alt="イタリアの地図を一緒に眺める二人" width="100" height="100"></li>
     </ul>
     <p class="key"><span class="ph">こんな</span><span class="ph">理想を</span><span class="ph">手に</span><span class="ph">入れられるまで、</span><br><span class="ph">あと</span><span class="ph">一歩と</span><span class="ph">なってきました！</span></p>
     <p><span class="ph">そこで……</span></p>
