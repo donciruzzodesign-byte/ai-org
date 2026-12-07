@@ -49,7 +49,7 @@ h3.sub.red { color: var(--red); }
 /* ヒーロー */
 .hero { background: var(--main); color: var(--bg); padding: 56px 0 40px; }
 .hero .eyebrow { color: var(--gold); letter-spacing: .2em; font-size: 12px; font-family: 'Cormorant Garamond', serif; }
-.hero h1 { font-family: var(--serif); font-size: clamp(26px, 6.4vw, 40px); line-height: 1.45; margin: 12px 0 10px; }
+.hero h1 { font-family: var(--serif); font-size: clamp(18px, calc((100vw - 40px) / 15.5), 40px); line-height: 1.45; margin: 12px 0 10px; }
 .hero h1 .red { color: #FF9AA6; }
 .hero .sub { color: var(--gold); font-size: clamp(15px, 3.6vw, 18px); }
 .hero .deco { width: 44px; height: 2px; background: var(--gold); margin: 22px 0; }
@@ -117,7 +117,7 @@ footer { padding: 28px 0 40px; text-align: center; font-size: 12px; opacity: .6;
 <header class="hero">
   <div class="container">
     <div class="eyebrow">ITALIAN WINE · DAY 1</div>
-    <h1>種類が多すぎて選べない<br>↓<br><span class="red">「今日はこの一本」</span>と選べる私へ</h1>
+    <h1>種類が多すぎて選べない<br>↓<br><span style="white-space:nowrap"><span class="red">「今日はこの一本」</span>と選べる私へ</span></h1>
     <p class="sub">丸暗記ゼロで楽しむ、イタリアワインの選び方</p>
     <div class="deco"></div>
     <!-- ② 企画名 -->
