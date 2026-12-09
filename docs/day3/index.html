@@ -123,6 +123,14 @@ p { text-wrap: pretty; word-break: auto-phrase; }
 .compare .c-head { background: rgba(107,26,42,.08); font-weight: 700; text-align: center; color: var(--main); }
 .compare .us { background: #FBF4DF; }
 .compare .c-head.us { background: var(--main); color: var(--bg); }
+.scroll-x { overflow-x: auto; margin: 14px 0; }
+table.vs { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; line-height: 1.6; background: #fff; }
+table.vs th, table.vs td { border: 1px solid rgba(107,26,42,.25); padding: 10px 10px; vertical-align: top; text-align: left; }
+table.vs thead th { background: rgba(107,26,42,.08); color: var(--main); text-align: center; }
+table.vs thead th.us { background: var(--main); color: var(--bg); }
+table.vs tbody th { background: rgba(107,26,42,.05); color: var(--main); white-space: nowrap; width: 1%; }
+table.vs td.us { background: #FBF4DF; }
+table.vs small { opacity: .75; font-size: 12px; }
 .box.price { text-align: center; }
 .price .p-label { color: var(--main); font-weight: 700; }
 .price .p-num { font-family: var(--serif); font-size: clamp(34px, 9vw, 48px); color: var(--red); font-weight: 700; line-height: 1.4; }
@@ -217,6 +225,25 @@ p { text-wrap: pretty; word-break: auto-phrase; }
       <div>おすすめをそのまま買う（なぜ好きかは言葉にできない）</div>
       <div class="us">おすすめを買う側から、好みを軸に「自分で選ぶ側」へ</div>
     </div>
+    <h3 class="sub">ほかのワインスクールと比べると</h3>
+    <p style="font-size:15px">目的の違う講座を並べています。どれが良い・悪いではなく、「何を目指すか」で選んでください。</p>
+    <div class="scroll-x">
+    <table class="vs">
+      <thead>
+        <tr><th></th><th>アカデミー・デュ・ヴァン<br><small>WSET Level 2</small></th><th>Vino Hayashi<br><small>イタリアワイン通信講座</small></th><th>WSA-FISイタリアワインソムリエコース<br><small>IVS JAPAN主催</small></th><th class="us">この講座</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>受講料</th><td>99,000円（税込）<br><small>1回11,000円×9回</small></td><td>月額9,800円（税抜）×12か月<br><small>合計117,600円（税抜）</small></td><td>231,000円（税込）<br><small>教本・受験料・FIS会員の初年度年会費(100ユーロ)を含む</small></td><td class="us">14,800円（税込）<br><small>1回あたり約3,700円</small> <span class="todo">【価格は仮置き】</span></td></tr>
+        <tr><th>入学金・登録料</th><td>登録料5,500円（税込）<br><small>初回のみ・1年間有効</small></td><td>公式資料に記載なし</td><td>受講料に含む<br><small>FIS会員の初年度年会費(100ユーロ)</small></td><td class="us"><span class="todo">【要確認】</span></td></tr>
+        <tr><th>回数・期間</th><td>全9回</td><td>12か月<br><small>毎月、テキストとワイン2本が届く</small></td><td>会場4日間（各日10時〜18時ごろ）＋オンライン2日<br><small>第10期は2027年2月</small></td><td class="us">全4回（週1回60分）<br><small>4週間</small></td></tr>
+        <tr><th>形式</th><td>青山校の教室、またはライブ配信<br><small>開講回による</small></td><td>通信（自宅で学ぶ）</td><td>東京会場（南青山・渋谷）＋オンライン<br><small>事前にZoom（録画あり）</small></td><td class="us">Zoomライブ＋録画<br><small>LINEオープンチャットで質問</small></td></tr>
+        <tr><th>学ぶ範囲</th><td>世界のワイン全般<br><small>講義は英語（英語版の場合）</small></td><td>イタリアワイン</td><td>イタリア各州のワイン、食事との合わせ方<br><small>基礎コース全受講後に試験</small></td><td class="us">イタリアワインに絞る<br><small>ラベルの読み方・産地×品種の地図・自分の1本の選び方</small></td></tr>
+        <tr><th>資格</th><td>WSET認定資格<br><small>修了時に試験</small></td><td>公式資料に記載なし</td><td>FISソムリエ<br><small>試験に合格するとディプロマ</small></td><td class="us">資格講座ではない<br><small>試験対策ではありません</small></td></tr>
+        <tr><th>ワインが届く</th><td>公式資料に記載なし</td><td>毎月2本（全24本）、グラス4脚つき</td><td>公式資料に記載なし</td><td class="us">届かない<br><small>ご自宅のワインで実食ワーク</small></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">2026年12月10日に確認した公式情報です。出典：アカデミー・デュ・ヴァン公式サイト（講座ページ・お申し込みの流れ）、Vino Hayashi プレスリリース（イタリアワイン通信講座 第8期）、IVS JAPAN 公式サイト（WSAイタリアワインソムリエコース 第10期）。金額・内容は変更されることがあります。最新の情報は、各スクールの公式サイトでご確認ください。</p>
     <p>必要なのは暗記ではなく、「読み解く」ための順番と地図です。</p>
   </div>
 </section>
