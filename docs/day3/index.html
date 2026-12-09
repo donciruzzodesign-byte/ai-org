@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!--
+  ★いちばん簡単: リポジトリ直下の「DAY3ページを編集する.command」をダブルクリック。
+  ★手で直す場合は、ここだけ編集すれば、あとから差し替えられます★
+  - applyUrl : 申込み(購入)ページのURL。入れると「申し込む」ボタンが有効になり、黄色の注意書きが消えます。
+  - price    : 参加費の表示。確定したら "14,800円" のように入れます(本文の金額も合わせて直す)。
+  - 黄色の【 】は、確定していない項目の印です(価格・日程・定員・返金・受講者の声)。確定したら本文を書き換えます。
+  - 写真: assets/ に hero.jpg / product.jpg / chiro.jpg の名前で置くと、点線の枠が写真に変わります。
+-->
+<script>
+window.SITE = {
+  applyUrl: "",
+  price: ""
+};
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAY3 イタリアワイン、迷わない私になる｜チロ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=Shippori+Mincho+B1:wght@600;700&display=swap">
+  <style>
+/* 配色: 旧LP(えんじ×ゴールド×クリーム)。ブランドガイドのグリーンに替えるなら下の4つを変えるだけ */
+:root {
+  --main: #6B1A2A;      /* 見出し背景・本文色 */
+  --gold: #C9A84C;
+  --bg: #F5F0E8;
+  --red: #C0182F;       /* 強調の赤文字 */
+  --ink: #3A2A2A;
+  --serif: 'Shippori Mincho B1', 'Cormorant Garamond', Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif; font-size: 17px; line-height: 1.9; text-align: left; }
+.container { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+section { padding: 44px 0; }
+section:nth-of-type(even) { background: rgba(107,26,42,0.04); }
+p { margin-bottom: 1em; }
+.red { color: var(--red); font-weight: 700; }
+.story .key { color: var(--red); font-weight: 700; font-size: clamp(22px, 5.6vw, 28px); line-height: 1.6; margin: 18px 0; }
+.lead { font-size: 18px; }
+
+/* 見出し帯(Canva見本のピンク帯にあたる) */
+.band { background: var(--main); color: var(--bg); font-family: var(--serif); font-weight: 700; text-align: center;
+  padding: 14px 16px; margin-bottom: 28px; font-size: clamp(18px, 4.2vw, 24px); line-height: 1.5; }
+.band small { display: block; color: var(--gold); font-size: 12px; letter-spacing: .18em; font-weight: 400; font-family: 'Cormorant Garamond', serif; }
+h3.sub { font-family: var(--serif); font-size: clamp(19px, 4.4vw, 24px); color: var(--main); line-height: 1.55; margin: 28px 0 12px; }
+h3.sub.red { color: var(--red); }
+
+/* ヒーロー */
+.hero { background: var(--main); color: var(--bg); padding: 56px 0 40px; }
+.hero .eyebrow { color: var(--gold); letter-spacing: .2em; font-size: 12px; font-family: 'Cormorant Garamond', serif; }
+.hero h1 { font-family: var(--serif); font-size: clamp(26px, 6.4vw, 40px); line-height: 1.45; margin: 12px 0 10px; }
+.hero h1 .red { color: #FF9AA6; }
+.hero .sub { color: var(--gold); font-size: clamp(15px, 3.6vw, 18px); }
+.hero .deco { width: 44px; height: 2px; background: var(--gold); margin: 22px 0; }
+.title-card { border: 1px solid var(--gold); padding: 20px 18px; margin-top: 26px; }
+.title-card .t1 { color: var(--gold); font-size: 14px; }
+.title-card .t2 { font-family: var(--serif); font-size: clamp(22px, 5.4vw, 30px); line-height: 1.5; margin: 4px 0; }
+.title-card .t3 { font-size: 15px; opacity: .9; }
+
+/* 写真枠: 画像が無いときは点線の枠と「入れる写真」の指示を出す */
+figure.photo { margin: 24px auto; max-width: 100%; }
+figure.photo img { width: 100%; height: auto; display: block; border-radius: 4px; }
+figure.photo figcaption { font-size: 12px; opacity: .65; margin-top: 6px; }
+figure.photo.empty { aspect-ratio: 3 / 2; border: 2px dashed var(--gold); border-radius: 4px; background: rgba(201,168,76,.10);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--main); }
+figure.photo.empty img { display: none; }
+figure.photo.empty::before { content: "📷 写真を入れる枠"; font-weight: 700; font-size: 15px; }
+figure.photo.empty figcaption { opacity: 1; font-size: 13px; margin-top: 6px; }
+figure.photo.empty .file { font-size: 11px; opacity: .6; margin-top: 4px; }
+figure.photo.portrait { max-width: 320px; }
+figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
+
+/* プロフィール(写真+自己紹介の文章欄): 広い画面は横並び、スマホは縦並び */
+.profile { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; }
+.profile figure.photo { flex: 0 0 38%; max-width: 260px; margin: 0; }
+.profile-text { flex: 1; min-width: 0; }
+.profile-text p { margin-bottom: .6em; }
+.profile-text .p-name { font-family: var(--serif); font-size: 22px; color: var(--main); font-weight: 700; margin-bottom: 0; }
+.profile-text .p-role { font-size: 13px; color: var(--gold); margin-bottom: .9em; }
+@media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 70%; } .profile-text { width: 100%; } }
+.hero figure.photo.empty { color: var(--bg); background: rgba(255,255,255,.06); }
+
+/* 箇条書き */
+ul.bullets { list-style: none; }
+ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
+ul.bullets li::before { content: "◆"; color: var(--gold); position: absolute; left: 0; font-size: 12px; top: 14px; }
+/* 理想のリスト：文章の右側に写真 */
+ul.bullets li.pic { display: flex; align-items: flex-start; gap: 12px; }
+ul.bullets li.pic div { flex: 1; }
+ul.bullets li.pic img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+ul.bullets.x li::before { content: "✕"; color: var(--red); font-size: 13px; top: 12px; }
+
+/* ニュース */
+.news { background: #fff; border: 1px solid rgba(107,26,42,.25); border-left: 5px solid var(--gold); padding: 18px 18px 8px; margin: 18px 0; }
+.news h4 { font-family: var(--serif); font-size: 19px; color: var(--main); line-height: 1.6; margin-bottom: 8px; }
+.news .src { font-size: 13px; opacity: .7; }
+
+/* 枠(ワーク・まとめ) */
+.box { background: #fff; border: 2px solid var(--main); border-radius: 6px; padding: 22px 20px 12px; margin: 20px 0; }
+.box.gold { border-color: var(--gold); }
+.next { text-align: center; }
+.next .when { display: inline-block; background: var(--gold); color: var(--main); font-weight: 700; padding: 4px 18px; border-radius: 40px; margin-bottom: 14px; }
+.next p { text-align: left; }
+
+.cta-btn { display: block; width: 100%; max-width: 420px; margin: 28px auto 8px; padding: 18px 28px; background: var(--main); color: var(--bg);
+  font-weight: 700; font-size: 18px; text-align: center; text-decoration: none; border-radius: 4px; border: 2px solid var(--gold); }
+.cta-btn:hover { opacity: .88; }
+.todo { background: #FFF3C4; color: #6B4E00; padding: 0 6px; font-weight: 700; border-radius: 3px; }
+footer { padding: 28px 0 40px; text-align: center; font-size: 12px; opacity: .6; }
+  /* 物語 */
+.story p { margin-bottom: 1.4em; }
+.story .arrow { text-align: center; color: var(--gold); font-size: 22px; margin: 6px 0 18px; }
+.note { font-size: 14px; opacity: .8; border-left: 3px solid var(--gold); padding: 4px 0 4px 12px; margin: 18px 0; }
+  /* スマホの改行：文節の途中で切れないようにする */
+.ph { display: inline-block; }
+p { text-wrap: pretty; word-break: auto-phrase; }
+
+  /* DAY3: 比較表・価格 */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(107,26,42,.25); border: 1px solid rgba(107,26,42,.25); margin: 18px 0 24px; font-size: 15px; line-height: 1.7; }
+.compare > div { background: #fff; padding: 12px 12px; }
+.compare .c-head { background: rgba(107,26,42,.08); font-weight: 700; text-align: center; color: var(--main); }
+.compare .us { background: #FBF4DF; }
+.compare .c-head.us { background: var(--main); color: var(--bg); }
+.box.price { text-align: center; }
+.price .p-label { color: var(--main); font-weight: 700; }
+.price .p-num { font-family: var(--serif); font-size: clamp(34px, 9vw, 48px); color: var(--red); font-weight: 700; line-height: 1.4; }
+.price .p-note { font-size: 14px; }
+</style>
+</head>
+<body>
+<!-- ① ヘッダー(直下): 買わなかったときの後悔・痛み -->
+<header class="hero">
+  <div class="container">
+    <div class="eyebrow">ITALIAN WINE · DAY 3</div>
+    <h1>このまま、<br><span class="red">ラベルの前で</span><br>手が止まる日々を<br>続けますか？</h1>
+    <p class="sub">来月のイタリア旅行でも、また「おすすめで」と言って終わる前に</p>
+    <div class="deco"></div>
+    <div class="title-card">
+      <div class="t1">種類が多すぎて選べない　から　「今日はこの一本」と選べる自分へ</div>
+      <div class="t2">「イタリアワイン、迷わない私になる」</div>
+      <div class="t3">3日間プロジェクト by チロ</div>
+    </div>
+    <figure class="photo" id="p-hero">
+      <img src="assets/hero.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</header>
+
+<!-- ② 導入 -->
+<section>
+  <div class="container">
+    <p>3日間、お付き合いいただきありがとうございました。</p>
+    <p>最終日の今日は、ここまでお伝えしてきた<br>「暗記ではなく、読み解いて選べるようになる方法」を<br>4週間のライブ講座にまとめたので、ご案内します。</p>
+    <p>講座を選ぶかどうかは、あなたが決めてください。<br>まずは、今のあなたの状態から確認させてください。</p>
+  </div>
+</section>
+
+<!-- ③ お客様の声(1回目)  ※受講者がまだいないため、実在の声が集まるまで載せない -->
+<section>
+  <div class="container">
+    <div class="band"><small>VOICE</small>受講者の声</div>
+    <p class="todo">【受講者の声は、モニター受講・体験回で集めて、許可をもらってから載せる。実在の感想でないものは載せない】</p>
+  </div>
+</section>
+
+<!-- ④ 痛みへの共感 -->
+<section>
+  <div class="container story">
+    <div class="band"><small>EMPATHY</small>こんな経験、ありませんか？</div>
+    <p>ワインショップの棚の前で、ラベルを見て固まってしまう。<br>「ネッビオーロって何？」「この産地、読めない……」<br>結局、いつもの1本をかごに入れる。</p>
+    <p>レストランでも、「おすすめで」と言って終わり。<br>あとでこっそり、もっと自分好みのワインがあったのでは、と考えてしまう。</p>
+    <p>友達に「これどういうワイン？」と聞かれても、<br>「えっと、美味しい」としか答えられない。</p>
+    <p>本も読んだ。YouTubeも見た。SNSの投稿も保存した。<br>それなのに、知識は点のまま。</p>
+    <p class="key">その気持ち、よくわかります。</p>
+    <p>そして、それはあなたの記憶力や努力が足りないからではありません。<br>イタリアは固有品種が約500種ともいわれる国。<br>覚えようとするほど迷子になるのは、むしろ自然なことです。</p>
+    <p class="note">出典：Engelsberg Ideas　<span class="todo">【数字は出典の原文を確認してから確定】</span></p>
+  </div>
+</section>
+
+<!-- ⑤ 理想の未来 -->
+<section>
+  <div class="container">
+    <div class="band"><small>FUTURE</small>こうなれたら、どうでしょう</div>
+    <ul class="bullets">
+      <li>ラベルを見て、産地と品種から味を想像できる</li>
+      <li>好みと予算に合う1本を、自分で選んでかごに入れられる</li>
+      <li>飲んだワインを「こんな香りと酸味があって……」と、自分の言葉で友達に語れる</li>
+      <li>イタリア旅行では、現地のエノテカやトラットリアで、迷わず「自分の1本」を楽しめる</li>
+      <li>ワインが「勉強」から、純粋に「楽しい」時間に戻る</li>
+    </ul>
+    <p class="key" style="margin-top:24px">「ラベルが読めない」から「自分で選べる」へ。</p>
+  </div>
+</section>
+
+<!-- ⑥ 競合比較(共通の敵) -->
+<section>
+  <div class="container">
+    <div class="band"><small>THE REAL ENEMY</small>選べない本当の原因</div>
+    <p>イタリアワインが選べないのは、あなたのせいではありません。<br>原因は、この3つです。</p>
+    <ul class="bullets x">
+      <li>産地も品種も多すぎて、全体像を示す「地図」を持っていない</li>
+      <li>「見る・嗅ぐ・味わう」の順番を知らず、感覚を言葉にする練習をしていない</li>
+      <li>情報はあふれているのに、自分の好みに合わせて順番に整理してくれる場所がない</li>
+    </ul>
+    <h3 class="sub">これまでのやり方と、この講座の違い</h3>
+    <div class="compare">
+      <div class="c-head">これまで</div><div class="c-head us">この講座</div>
+      <div>本やYouTubeで独学。情報は集まるが一方通行で、自分の好みに合わせて整理できない</div>
+      <div class="us">暗記ではなく、「見る・嗅ぐ・味わう」の順番と、産地×品種の地図で全体像をつかむ</div>
+      <div>SNSの投稿を保存して満足してしまう</div>
+      <div class="us">実際に飲みながら学ぶワークで、知識が「点」で終わらない</div>
+      <div>産地名・品種名を丸暗記しようとして挫折する</div>
+      <div class="us">「何から飲めばいいか」「何は覚えなくていいか」を、好みを軸に整理する</div>
+      <div>おすすめをそのまま買う（なぜ好きかは言葉にできない）</div>
+      <div class="us">おすすめを買う側から、好みを軸に「自分で選ぶ側」へ</div>
+    </div>
+    <p>必要なのは暗記ではなく、「読み解く」ための順番と地図です。</p>
+  </div>
+</section>
+
+<!-- ⑦ 商品説明 -->
+<section>
+  <div class="container">
+    <div class="band"><small>PROGRAM</small>「イタリアワイン、迷わない私になる」<br>4週間ライブ講座</div>
+    <p>週1回60分のZoomライブ（全4回・録画あり）と、参加者限定のLINEオープンチャットで伴走します。</p>
+    <p>講師は、イタリアソムリエ協会認定ソムリエプロフェッショニスタのチロです。</p>
+    <div class="box gold">
+      <p><strong class="red">第1回</strong>　見る・嗅ぐ・味わうの基本（視覚・香り・味覚）と実食ワーク</p>
+      <p><strong class="red">第2回</strong>　イタリア語ラベルの読み方（産地名・品種名・格付け・生産者をどこで見るか）</p>
+      <p><strong class="red">第3回</strong>　産地×品種の地図（イタリアの主要産地と土着品種の個性）</p>
+      <p><strong class="red">第4回</strong>　自分の1本を選ぶ（好み・予算・シーン別の選び方、飲食店での注文、旅行での活用）</p>
+    </div>
+    <h3 class="sub">この講座で、できるようになること</h3>
+    <ul class="bullets">
+      <li>ラベルを見て、産地と品種から味わいを予想できるようになります</li>
+      <li>「美味しい」だけで終わらせず、色・香り・味の3ステップで自分の言葉で語れるようになります</li>
+      <li>実際に飲みながら学ぶので、知識が感覚と結びつきます</li>
+      <li>産地×品種の地図で、バラバラだった知識が一つにつながります</li>
+      <li>レストランやショップで、好みと予算を伝えて1本を選べるようになります</li>
+      <li>参加できなかった回も、録画でいつでも見返せます</li>
+    </ul>
+    <h3 class="sub">参加者限定の特典（5点）</h3>
+    <ul class="bullets">
+      <li><strong>土着品種一覧</strong>　イタリアの個性豊かな品種を、地図とつなげて見られる</li>
+      <li><strong>ワインの色見本</strong>　グラスの前で、色から味わいを読む練習に</li>
+      <li><strong>好みタイプ診断シート</strong>　講座の前に、自分の好みの傾向を大まかに把握できる</li>
+      <li><strong>イタリア語ラベル早見表</strong>　ショップでスマホ片手に確認できる</li>
+      <li><strong>現地で使えるワイン注文フレーズ集</strong>　旅行先での一言に迷わない</li>
+    </ul>
+    <figure class="photo" id="p-product">
+      <img src="assets/product.jpg" alt="" onerror="this.parentNode.classList.add('empty')">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ⑧ 欠点(商品の) -->
+<section>
+  <div class="container">
+    <div class="band"><small>HONEST NOTES</small>先にお伝えしておきたいこと</div>
+    <ul class="bullets x">
+      <li>ソムリエ試験の対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です（将来、資格に興味が出たときの土台にはなります）</li>
+      <li>ライブは週1回60分です。この時間を確保できない週は、録画での視聴になります</li>
+      <li>実食ワークでは、ご自宅のワインを飲みます。用意できない回は、ワークなしで参加できます</li>
+      <li>定員があるため、お一人ずつにかけられる時間は限られます（15名限定）</li>
+    </ul>
+    <p class="todo">【欠点の項目は仮案。チロさんの実際の運営に合わせて書き直す】</p>
+  </div>
+</section>
+
+<!-- ⑨ 値段 -->
+<section>
+  <div class="container">
+    <div class="band"><small>PRICE</small>参加費</div>
+    <div class="box price">
+      <div class="p-label">参加費（税込）</div>
+      <div class="p-num"><span data-fill="price" class="todo">14,800円</span></div>
+      <p class="p-note">1回あたり約3,700円<br>ライブ講座4回（録画あり）＋参加者限定LINEオープンチャット＋特典5点を含みます</p>
+    </div>
+    <p class="todo">【価格は仮置き（9,800〜19,800円で検討中）。確定したら window.SITE.price と、この本文を書き換える】</p>
+    <p>募集は<span class="todo">【○月○日〜○月○日】</span>の1週間限定。ライブで丁寧に質問に答えるため、<span class="todo">【15名】</span>限定です。</p>
+    <p class="todo">【定員・日程は、開催日と合わせて確定する】</p>
+    <div class="box">
+      <p style="font-weight:700">お約束できること・できないこと</p>
+      <p>「この講座で必ずソムリエ資格が取れる」とはお約束できません。ワインの好みは人それぞれだからです。<br>ただ、「ラベルを見て迷って固まっていた毎日」から、「自分の基準でワインを選んで、自分の言葉で語れる」自分に近づくための道筋を、最後まで丁寧にお伝えすることはお約束します。</p>
+      <p class="todo">【返金保証の有無・条件は未定。決めてから追記する】</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑩ CTA(1回目) -->
+<section>
+  <div class="container">
+    <a class="cta-btn apply" href="#">申し込む</a>
+    <p class="todo apply-todo" style="display:block;text-align:center;font-size:13px">【申込みページのURLを入れる】</p>
+    <p style="text-align:center;font-size:14px">「申し込む」を押す → 購入ページ → お申し込み完了 → LINEオープンチャットへご案内</p>
+  </div>
+</section>
+
+<!-- ⑪ お客様の声(2回目) 異論を克服した声 -->
+<section>
+  <div class="container">
+    <div class="band"><small>VOICE</small>迷っていた方の声</div>
+    <p class="todo">【「初心者でも大丈夫か」「忙しくて続くか」などの迷いを越えて参加した方の声を、許可をもらって載せる。いまは載せない】</p>
+    <h3 class="sub">よくある質問</h3>
+    <div class="box">
+      <p><strong>Q. ワイン初心者でも大丈夫ですか？</strong><br>大丈夫です。イタリアワインが好き、または興味がある方なら、一から順番に進めます。</p>
+      <p><strong>Q. ワインを用意する必要はありますか？</strong><br>実食ワークではご自宅のワインを使います。事前におすすめの銘柄をLINEでご案内します。用意できない回も、ワークなしで参加できます。</p>
+      <p><strong>Q. ライブに参加できない日があります。</strong><br>全回の録画をお渡しするので、あとからいつでも見返せます。質問はLINEオープンチャットでも受け付けます。</p>
+      <p><strong>Q. ソムリエ資格の試験対策になりますか？</strong><br>試験対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です。将来、資格に興味が出たときの土台にはなります。</p>
+      <p><strong>Q. 週にどれくらい時間が必要ですか？</strong><br>ライブが週に60分です。復習は録画を見返すだけで、任意です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑫ 追伸(痛みをさらに訴求する) -->
+<section>
+  <div class="container story">
+    <div class="band"><small>P.S.</small>追伸</div>
+    <p><strong class="red">追伸①</strong><br>「イタリアワイン、迷わない私になる」4週間ライブ講座は、週1回60分のZoomライブとLINEオープンチャットで、ラベルを読んで、自分の言葉で語り、自分で1本選べるようになる講座です。お申し込みは、下のボタンから購入ページに進むだけです。</p>
+    <p><strong class="red">追伸②</strong><br>特典として、土着品種一覧・ワインの色見本・好みタイプ診断シート・イタリア語ラベル早見表・現地で使えるワイン注文フレーズ集の5点をお付けします。資格取得のお約束はできませんが、迷わず自分で選べるようになるための道筋を最後までお伝えします。今回は<span class="todo">【15名】</span>限定です。</p>
+    <p><strong class="red">追伸③</strong><br>来月の旅行でも、次に棚の前に立つときも、「おすすめで」と言って終わるのか。それとも、自分の1本を選ぶのか。<br>ラベルが読めなくて迷っていたとしても、それはあなたの努力不足ではありません。ただ、順番を教えてくれる場所が近くになかっただけ。</p>
+    <p>イタリアワインをもっと身近に。それが私の想いです。この4週間で、ワインを「勉強」から「楽しい」に変えましょう。</p>
+    <div class="profile">
+      <figure class="photo portrait" id="p-chiro">
+        <img src="assets/chiro.jpg" alt="チロ" onerror="this.parentNode.classList.add('empty')">
+        <figcaption></figcaption>
+      </figure>
+      <div class="profile-text">
+        <p class="p-name">チロ</p>
+        <p class="p-role">イタリアソムリエ協会認定 ソムリエプロフェッショニスタ</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑬ CTA(2回目) -->
+<section>
+  <div class="container">
+    <a class="cta-btn apply" href="#">申し込む</a>
+    <p class="todo apply-todo" style="display:block;text-align:center;font-size:13px">【申込みページのURLを入れる】</p>
+  </div>
+</section>
+
+<footer>© 2026 チロ｜@italian.wine.ciro</footer>
+<script>
+(function () {
+  var c = window.SITE || {};
+  document.querySelectorAll(".todo").forEach(function (el) { if (el.textContent.indexOf("【") < 0) el.classList.remove("todo"); });
+  document.querySelectorAll("[data-fill]").forEach(function (el) {
+    var v = c[el.dataset.fill];
+    if (v) { el.textContent = v; el.classList.remove("todo"); }
+  });
+  document.querySelectorAll("a.apply").forEach(function (a) {
+    if (c.applyUrl) { a.href = c.applyUrl; a.target = "_blank"; a.rel = "noopener"; }
+    else { a.addEventListener("click", function (e) { e.preventDefault(); }); a.style.opacity = ".55"; }
+  });
+  if (c.applyUrl) document.querySelectorAll(".apply-todo").forEach(function (t) { t.remove(); });
+})();
+</script>
+</body>
+</html>
