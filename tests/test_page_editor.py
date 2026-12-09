@@ -48,6 +48,21 @@ def test_apply_site_writes_values_and_escapes():
     assert 'formUrl: "https://x/\\"y"' in out and 'deliveryTime: "20時"' in out
 
 
+def test_apply_site_values_keeps_other_keys():
+    page = PAGE.replace('formUrl: "",', 'applyUrl: "https://a/b",\n  price: "14,800円",')
+    out = pe.apply_site_values(page, {"price": "9,800円"})
+    assert 'applyUrl: "https://a/b"' in out and 'price: "9,800円"' in out and "14,800" not in out
+
+
+def test_save_page_with_site_keeps_other_keys(tmp_path):
+    page = tmp_path / "d3"
+    page.mkdir()
+    (page / "index.html").write_text(PAGE.replace('formUrl: "",', 'applyUrl: "",\n  price: "1円",'), encoding="utf-8")
+    pe.save_page(str(page), "<p>x</p>", site={"applyUrl": "https://pay/x"})
+    saved = (page / "index.html").read_text(encoding="utf-8")
+    assert 'applyUrl: "https://pay/x"' in saved and 'price: "1円"' in saved and "formUrl" not in saved
+
+
 def test_save_replaces_only_body_keeps_head_and_fill_script(page):
     pe.save_page(str(page), "<p>直した</p>", "https://forms.gle/a", "20時")
     saved = (page / "index.html").read_text(encoding="utf-8")

@@ -62,16 +62,19 @@ EDITOR_JS = r"""
   document.head.appendChild(css);
 
   var s = window.SITE || {};
+  // ページの window.SITE にある項目だけ入力欄を出す(DAY1・2は配信時刻とフォーム、DAY3は申込みURLと参加費)
+  var FIELDS = [["deliveryTime", "配信時刻", "例 20時"], ["formUrl", "フォームURL", "https://forms.gle/..."],
+                ["applyUrl", "申込みURL", "https://..."], ["price", "参加費", "例 14,800円"]];
   var bar = document.createElement("div"); bar.id = "ed-bar"; bar.setAttribute("data-editor", "1");
   bar.innerHTML =
     '<button id="ed-save">保存</button><button id="ed-red">選択部分を赤/戻す</button>' +
     '<a href="/index.html" target="_blank">見え方を確認</a>' +
-    '<label>配信時刻<input id="ed-time" placeholder="例 20時"></label>' +
-    '<label>フォームURL<input id="ed-form" placeholder="https://forms.gle/..."></label>' +
+    FIELDS.filter(function (f) { return f[0] in s; }).map(function (f) {
+      return '<label>' + f[1] + '<input data-site="' + f[0] + '" placeholder="' + f[2] + '"></label>';
+    }).join("") +
     '<button class="pub" id="ed-pub">公開する</button><span id="ed-msg">文章はクリックして直接書き換え、写真の枠はクリックで差し替え</span>';
   document.body.appendChild(bar);
-  document.getElementById("ed-time").value = s.deliveryTime || "";
-  document.getElementById("ed-form").value = s.formUrl || "";
+  bar.querySelectorAll("input[data-site]").forEach(function (i) { i.value = s[i.dataset.site] || ""; });
   var msg = function (t, bad) { var m = document.getElementById("ed-msg"); m.textContent = t; m.style.color = bad ? "#FF9AA6" : "#fff"; };
 
   document.getElementById("ed-red").onclick = function () {
@@ -133,7 +136,9 @@ EDITOR_JS = r"""
     return fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(function (r) { return r.json(); });
   }
   function save() {
-    return post("/save", {body: cleanHtml(), deliveryTime: document.getElementById("ed-time").value.trim(), formUrl: document.getElementById("ed-form").value.trim()})
+    var site = {};
+    document.querySelectorAll("#ed-bar input[data-site]").forEach(function (i) { site[i.dataset.site] = i.value.trim(); });
+    return post("/save", {body: cleanHtml(), site: site})
       .then(function (j) { msg(j.ok ? "保存しました " + new Date().toLocaleTimeString() : "保存に失敗: " + j.error, !j.ok); return j.ok; });
   }
   document.getElementById("ed-save").onclick = save;
@@ -152,12 +157,26 @@ def prepare_edit_page(html: str) -> str:
     return html.replace("</body>", f'<script data-editor="1">{EDITOR_JS}</script>\n</body>')
 
 
-def apply_site(html: str, form_url: str, delivery_time: str) -> str:
-    block = "window.SITE = {\n  formUrl: %s,\n  deliveryTime: %s\n};" % (
-        json.dumps(form_url, ensure_ascii=False), json.dumps(delivery_time, ensure_ascii=False))
-    if not SITE_RE.search(html):
+def apply_site_values(html: str, values: dict) -> str:
+    """window.SITE のうち values にある項目だけを書き換える。ほかの項目(DAY3の applyUrl・price など)は残す。"""
+    m = SITE_RE.search(html)
+    if not m:
         raise ValueError("window.SITE の設定欄が見つかりません")
-    return SITE_RE.sub(lambda m: block, html, count=1)
+    block = m.group(0)
+    for key, val in values.items():
+        if not re.fullmatch(r"\w+", key):
+            raise ValueError("設定名が不正です")
+        lit = json.dumps(val, ensure_ascii=False)
+        pat = re.compile(r'(\b%s\s*:\s*)"(?:[^"\\]|\\.)*"' % key)
+        if pat.search(block):
+            block = pat.sub(lambda mm: mm.group(1) + lit, block, count=1)
+        else:  # 項目が無ければ末尾に足す
+            block = re.sub(r"\s*\};$", ",\n  %s: %s\n};" % (key, lit), block)
+    return html[:m.start()] + block + html[m.end():]
+
+
+def apply_site(html: str, form_url: str, delivery_time: str) -> str:
+    return apply_site_values(html, {"formUrl": form_url, "deliveryTime": delivery_time})
 
 
 BODY_RE = re.compile(r"^(<body[^>]*>)(.*)(</body>)", re.S | re.M)  # 行頭のタグだけ(コメント内の文字は除く)
@@ -174,12 +193,13 @@ def splice_body(original: str, body_html: str) -> str:
     return original[:m.start(2)] + inner + original[m.end(2):]
 
 
-def save_page(page_dir: str, body_html: str, form_url: str, delivery_time: str) -> str:
+def save_page(page_dir: str, body_html: str, form_url: str = "", delivery_time: str = "", site=None) -> str:
     if not body_html.strip():
         raise ValueError("本文が空です")
     path = os.path.join(page_dir, "index.html")
     original = open(path, encoding="utf-8").read()
-    html = apply_site(splice_body(original, body_html), form_url, delivery_time)
+    values = site if site is not None else {"formUrl": form_url, "deliveryTime": delivery_time}
+    html = apply_site_values(splice_body(original, body_html), values)
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     with open(os.path.join(BACKUP_DIR, f"{os.path.basename(page_dir)}-{stamp}.html"), "w", encoding="utf-8") as f:
@@ -265,7 +285,7 @@ def make_handler(page_dir: str):
             try:
                 if u.path == "/save":
                     d = json.loads(body)
-                    save_page(page_dir, d["body"], d.get("formUrl", ""), d.get("deliveryTime", ""))
+                    save_page(page_dir, d["body"], d.get("formUrl", ""), d.get("deliveryTime", ""), d.get("site"))
                     return self._json({"ok": True})
                 if u.path == "/upload":
                     name = unquote(u.query.split("name=", 1)[1]) if "name=" in u.query else ""
