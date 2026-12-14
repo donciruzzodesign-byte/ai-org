@@ -71,6 +71,11 @@ figure.photo.empty figcaption { opacity: 1; font-size: 13px; margin-top: 6px; }
 figure.photo.empty .file { font-size: 11px; opacity: .6; margin-top: 4px; }
 figure.photo.portrait { max-width: 320px; }
 figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
+/* 横に並べる写真(2〜3枚): 使わない枠は削除してよい。スマホでも横3列のまま */
+.photo-row { display: flex; gap: 10px; margin: 24px 0; }
+.photo-row figure.photo { flex: 1 1 0; min-width: 0; margin: 0; }
+.photo-row figure.photo.empty { aspect-ratio: 1 / 1; padding: 6px; }
+.photo-row figure.photo.empty::before { content: "📷"; font-size: 20px; }
 
 /* プロフィール(写真+自己紹介の文章欄): 広い画面は横並び、スマホは縦並び */
 .profile { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; }
@@ -182,6 +187,11 @@ table.vs small { opacity: .75; font-size: 12px; }
     <p>レストランでも、「おすすめで」と言って終わり。<br>あとでこっそり、もっと自分好みのワインがあったのでは、と考えてしまう。</p>
     <p>友達に「これどういうワイン？」と聞かれても、<br>「えっと、美味しい」としか答えられない。</p>
     <p>本も読んだ。YouTubeも見た。SNSの投稿も保存した。<br>それなのに、知識は点のまま。</p>
+    <div class="photo-row">
+      <figure class="photo" id="p-empathy1"><img src="assets/empathy1.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <figure class="photo" id="p-empathy2"><img src="assets/empathy2.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <figure class="photo" id="p-empathy3"><img src="assets/empathy3.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+    </div>
     <p class="key">その気持ち、よくわかります。</p>
     <p>そして、それはあなたの記憶力や努力が足りないからではありません。<br>イタリアは固有品種が約500種ともいわれる国。<br>覚えようとするほど迷子になるのは、むしろ自然なことです。</p>
     <p class="note">出典：Tobias Jones「The multiple mysteries of Italian wine」(Engelsberg Ideas)。固有品種の数は、専門家の見方で約545種、数え方によって350〜600種ほどとされています。</p>
@@ -199,6 +209,11 @@ table.vs small { opacity: .75; font-size: 12px; }
       <li>イタリア旅行では、現地のエノテカやトラットリアで、迷わず「自分の1本」を楽しめる</li>
       <li>ワインが「勉強」から、純粋に「楽しい」時間に戻る</li>
     </ul>
+    <div class="photo-row">
+      <figure class="photo" id="p-future1"><img src="assets/future1.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <figure class="photo" id="p-future2"><img src="assets/future2.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <figure class="photo" id="p-future3"><img src="assets/future3.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+    </div>
     <p class="key" style="margin-top:24px">「ラベルが読めない」から「自分で選べる」へ。</p>
   </div>
 </section>
