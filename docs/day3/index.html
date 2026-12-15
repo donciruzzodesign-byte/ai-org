@@ -83,12 +83,12 @@ figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
 
 /* プロフィール(写真+自己紹介の文章欄): 広い画面は横並び、スマホは縦並び */
 .profile { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; }
-.profile figure.photo { flex: 0 0 38%; max-width: 260px; margin: 0; }
+.profile figure.photo { flex: 0 0 30%; max-width: 150px; margin: 0; }
 .profile-text { flex: 1; min-width: 0; }
 .profile-text p { margin-bottom: .6em; }
 .profile-text .p-name { font-family: var(--serif); font-size: 22px; color: var(--main); font-weight: 700; margin-bottom: 0; }
 .profile-text .p-role { font-size: 13px; color: var(--gold); margin-bottom: .9em; }
-@media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 70%; } .profile-text { width: 100%; } }
+@media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 40%; max-width: 150px; } .profile-text { width: 100%; } }
 .hero figure.photo.empty { color: var(--bg); background: rgba(255,255,255,.06); }
 
 /* 箇条書き */
@@ -404,7 +404,7 @@ table.vs small { opacity: .75; font-size: 12px; }
       </figure>
       <div class="profile-text">
         <p class="p-name">チロ</p>
-        <p class="p-role">イタリアソムリエ協会認定 ソムリエプロフェッショニスタ</p>
+        <p class="p-role">イタリアソムリエ協会認定 ソムリエプロフェッショニスタ<div>IIAC認定ESPRESSO ITALIANO SPECIALIST</div></p>
       </div>
     </div>
   </div>
