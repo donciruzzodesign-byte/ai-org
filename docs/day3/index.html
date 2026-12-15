@@ -5,7 +5,7 @@
   ★いちばん簡単: リポジトリ直下の「DAY3ページを編集する.command」をダブルクリック。
   ★手で直す場合は、ここだけ編集すれば、あとから差し替えられます★
   - applyUrl : 申込み(購入)ページのURL。入れると「申し込む」ボタンが有効になり、黄色の注意書きが消えます。
-  - price    : 参加費の表示。確定したら "14,800円" のように入れます(本文の金額も合わせて直す)。
+  - price    : 参加費の表示。確定したら "29,800円" のように入れます(本文の金額も合わせて直す)。
   - 黄色の【 】は、確定していない項目の印です(価格・日程・定員・返金・受講者の声)。確定したら本文を書き換えます。
   - 写真: assets/ に hero.jpg / product.jpg / chiro.jpg の名前で置くと、点線の枠が写真に変わります。
 -->
@@ -69,6 +69,10 @@ figure.photo.empty img { display: none; }
 figure.photo.empty::before { content: "📷 写真を入れる枠"; font-weight: 700; font-size: 15px; }
 figure.photo.empty figcaption { opacity: 1; font-size: 13px; margin-top: 6px; }
 figure.photo.empty .file { font-size: 11px; opacity: .6; margin-top: 4px; }
+figure.photo.thumb { width: 100px; margin: 0; flex-shrink: 0; }
+figure.photo.thumb.empty { aspect-ratio: 1 / 1; padding: 6px; }
+figure.photo.thumb.empty::before { content: "📷"; font-size: 20px; }
+figure.photo.thumb figcaption { font-size: 10px; }
 figure.photo.portrait { max-width: 320px; }
 figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
 /* 横に並べる写真(2〜3枚): 使わない枠は削除してよい。スマホでも横3列のまま */
@@ -166,7 +170,7 @@ table.vs small { opacity: .75; font-size: 12px; }
 <section>
   <div class="container">
     <p>3日間、お付き合いいただきありがとうございました。</p>
-    <p>最終日の今日は、ここまでお伝えしてきた<br>「暗記ではなく、読み解いて選べるようになる方法」を<br>4週間のライブ講座にまとめたので、ご案内します。</p>
+    <p>最終日の今日は、ここまでお伝えしてきた<br>「暗記ではなく、読み解いて選べるようになる方法」を<br>4週間のマンツーマン講座にまとめたので、ご案内します。</p>
     <p>講座を選ぶかどうかは、あなたが決めてください。<br>まずは、今のあなたの状態から確認させてください。</p>
   </div>
 </section>
@@ -203,17 +207,12 @@ table.vs small { opacity: .75; font-size: 12px; }
   <div class="container">
     <div class="band"><small>FUTURE</small>こうなれたら、どうでしょう</div>
     <ul class="bullets">
-      <li>ラベルを見て、産地と品種から味を想像できる</li>
-      <li>好みと予算に合う1本を、自分で選んでかごに入れられる</li>
-      <li>飲んだワインを「こんな香りと酸味があって……」と、自分の言葉で友達に語れる</li>
-      <li>イタリア旅行では、現地のエノテカやトラットリアで、迷わず「自分の1本」を楽しめる</li>
-      <li>ワインが「勉強」から、純粋に「楽しい」時間に戻る</li>
+      <li class="pic"><div>ラベルを見て、産地と品種から味を想像できる</div><figure class="photo thumb" id="p-future1"><img src="assets/future1.jpg" alt="ラベルを見て味を想像する女性" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></li>
+      <li class="pic"><div>好みと予算に合う1本を、自分で選んでかごに入れられる</div><figure class="photo thumb" id="p-future2"><img src="assets/future2.jpg" alt="かごにワインを入れる女性" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></li>
+      <li class="pic"><div>飲んだワインを「こんな香りと酸味があって……」と、自分の言葉で友達に語れる</div><figure class="photo thumb" id="p-future3"><img src="assets/future3.jpg" alt="友達にワインの感想を語る女性" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></li>
+      <li class="pic"><div>イタリア旅行では、現地のエノテカやトラットリアで、迷わず「自分の1本」を楽しめる</div><figure class="photo thumb" id="p-future4"><img src="assets/future4.jpg" alt="イタリアのトラットリアでワインを楽しむ女性" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></li>
+      <li class="pic"><div>ワインが「勉強」から、純粋に「楽しい」時間に戻る</div><figure class="photo thumb" id="p-future5"><img src="assets/future5.jpg" alt="ワインを楽しんで笑う女性" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></li>
     </ul>
-    <div class="photo-row">
-      <figure class="photo" id="p-future1"><img src="assets/future1.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
-      <figure class="photo" id="p-future2"><img src="assets/future2.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
-      <figure class="photo" id="p-future3"><img src="assets/future3.jpg" alt="" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
-    </div>
     <p class="key" style="margin-top:24px">「ラベルが読めない」から「自分で選べる」へ。</p>
   </div>
 </section>
@@ -247,9 +246,17 @@ table.vs small { opacity: .75; font-size: 12px; }
 <!-- ⑦ 商品説明 -->
 <section>
   <div class="container">
-    <div class="band"><small>PROGRAM</small>「イタリアワイン、迷わない私になる」<br>4週間ライブ講座</div>
-    <p>週1回60分のZoomライブ（全4回・録画あり）と、参加者限定のLINEオープンチャットで伴走します。</p>
-    <p>講師は、イタリアソムリエ協会認定ソムリエプロフェッショニスタのチロです。</p>
+    <div class="band"><small>PROGRAM</small>「イタリアワイン、迷わない私になる」<br>4週間マンツーマン講座</div>
+    <p>チロと1対1のZoom講座（週1回60分・全4回）です。曜日は月曜か火曜、開始時間は13時〜21時です。日時は相談して決め、質問は個別のLINEで受け付けます。好みや予算、困っていることに合わせて進めます。</p>
+    <div class="box">
+      <p><strong class="red">講師紹介</strong></p>
+      <p>講師は、イタリアソムリエ協会認定ソムリエプロフェッショニスタのチロです。</p>
+      <p><strong>留学まで</strong><br>19歳から福岡のホテルで働き、お金を貯めてイタリアへ留学しました。</p>
+      <p><strong>イタリアでの経験</strong><br>フィレンツェで計6年間を過ごし、うち4年は市街地の老舗「Caffè Gilli」（1733年創業）に勤務しました。系列店「Paszkowski」の支配人で、1982年のイタリア最優秀ソムリエ（AIS主催）に輝いたEnrico Bolognini氏に師事しました。</p>
+      <p><strong>帰国後</strong><br>都内の有名イタリア料理店で、マネージャーなどの役職を務めてきました。</p>
+      <p><strong>資格</strong><br>AIS（イタリアソムリエ協会）認定 ソムリエ・プロフェッショニスタ<br>IIAC認定 Espresso Italiano Specialist</p>
+      <p><strong>大切にしていること</strong><br>お客様本位のサービスを心がけています。この講座でも、あなたの好みや困りごとを一番に考えて進めます。</p>
+    </div>
     <div class="box gold">
       <p><strong class="red">第1回</strong>　見る・嗅ぐ・味わうの基本（視覚・香り・味覚）と実食ワーク</p>
       <p><strong class="red">第2回</strong>　イタリア語ラベルの読み方（産地名・品種名・格付け・生産者をどこで見るか）</p>
@@ -263,7 +270,7 @@ table.vs small { opacity: .75; font-size: 12px; }
       <li>実際に飲みながら学ぶので、知識が感覚と結びつきます</li>
       <li>産地×品種の地図で、バラバラだった知識が一つにつながります</li>
       <li>レストランやショップで、好みと予算を伝えて1本を選べるようになります</li>
-      <li>参加できなかった回も、録画でいつでも見返せます</li>
+      <li>自分の好みとペースに合わせて、わからないところをその場で聞けます</li>
     </ul>
     <h3 class="sub">参加者限定の特典（5点）</h3>
     <ul class="bullets">
@@ -286,11 +293,11 @@ table.vs small { opacity: .75; font-size: 12px; }
     <div class="band"><small>HONEST NOTES</small>先にお伝えしておきたいこと</div>
     <ul class="bullets x">
       <li>ソムリエ試験の対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です（将来、資格に興味が出たときの土台にはなります）</li>
-      <li>ライブは週1回60分です。この時間を確保できない週は、録画での視聴になります</li>
+      <li>講座は<strong>月曜か火曜のみ</strong>、開始時間は<strong>13時〜21時</strong>です（講師の公休日のため）。ほかの曜日はお受けできません</li>
+      <li>講座は週1回60分です。都合が悪い回は、前日までにご連絡いただければ、別の月曜か火曜に変更します</li>
       <li>実食ワークでは、ご自宅のワインを飲みます。用意できない回は、ワークなしで参加できます</li>
-      <li>定員があるため、お一人ずつにかけられる時間は限られます（15名限定）</li>
+      <li>1対1のため、受け入れは月5名までです。受講者同士の交流はありません</li>
     </ul>
-    <p class="todo">【欠点の項目は仮案。自分の実際の運営に合わせて書き直す】</p>
   </div>
 </section>
 
@@ -298,10 +305,35 @@ table.vs small { opacity: .75; font-size: 12px; }
 <section>
   <div class="container">
     <div class="band"><small>PRICE</small>参加費</div>
+    <h3 class="sub">参加費の前に、チロがかけてきた費用</h3>
+    <p>ここで、正直にお話しさせてください。</p>
+    <p>チロがイタリアワインを学んできた道のりは、<br>決して、かんたんなものではありませんでした。</p>
+    <p>まず、イタリアへ留学しました。<br>留学費用と滞在費は、<b>数百万円</b>。<br>そこで身についたのは、産地名や品種名を、イタリア語のまま読む力です。</p>
+    <p>現地のコースにも通いました。<br>参加費は1レベル<b>600ユーロ</b>。それを<b>3レベル</b>、合計1,800ユーロです。<br>そこで身についたのは、「見る・嗅ぐ・味わう」を、自分の言葉にする型です。</p>
+    <p>そして、ワインを飲み続けました。<br>自費で買ったワインは、ラベルを保管しているものだけでも<b>約300本</b>。<br>高いものは、1本<b>400ユーロ</b>ほどするものもありました。<br>そこで見えてきたのが、「自分の好み」と「選ぶ基準」です。</p>
+    <p>学びのために通ったレストランの費用は、<b>数十万円</b>。<br>書籍代まで入れたら、もう全部は思い出せません。<br>お店で迷わず注文するためのフレーズも、ここで覚えました。</p>
+    <p>お金だけではありません。<br>ラベルが読めずに迷った夜も、<br>何を選べばいいか分からず、棚の前で立ち尽くした日も、何度もありました。</p>
+    <p>そうして遠回りして、やっと見えたのが、<br><b>「選ぶための順番と地図」</b>です。</p>
+    <p>同じ遠回りを、あなたにはしてほしくありません。<br>だから、それを4週間にまとめました。</p>
+    <h3 class="sub">4週間で、手にしてもらいたいもの</h3>
+    <p>・ラベルを見て、だいたいの味の方向が想像できる<br>
+    ・「好き」を、自分の言葉で伝えられる<br>
+    ・棚の前で迷う時間を、減らす<br>
+    ・旅行やレストランで、注文フレーズを使って一段楽しめる</p>
+    <p>ワイン好きの人との会話や、贈りもののワイン選びにも、きっと役に立ちます。<br>
+    <small>（将来ソムリエ試験に進みたくなったとき、産地名とテイスティングの型が最初に入っていることは、土台になります。ただし試験対策講座ではありません）</small></p>
+    <p>この4週間のマンツーマン講座、<br>内容だけを見て値段を考えたとき、最初は<b>59,800円</b>ほどが妥当かと考えていました。<br><small>（これは値段を決める前の検討の話で、この金額で販売したことはありません）</small></p>
+    <p>でも、それでは、ほかのワインスクールと変わりません。<br>チロが本当に届けたいのは、そこではありません。</p>
+    <p>だから、この金額にしました。</p>
+    <p>・教室も会場も使わず、Zoomだけで行うので、その分の費用がかかりません<br>
+    ・資格や試験対策は含めず、「自分で選べるようになる」ことだけに絞っています<br>
+    ・イタリアワインの楽しさと奥深さを知る「入り口」を、同じように迷っている人に気軽に知ってほしい。そして、最初に参加してくださる方の声も聞かせてほしい。そんな想いで続けている活動だからです</p>
+    <p>だから、<b>29,800円</b>です。</p>
+    <p class="key">その近道の参加費が、こちらです。</p>
     <div class="box price">
       <div class="p-label">参加費（税込）</div>
-      <div class="p-num"><span data-fill="price" class="todo">14,800円</span></div>
-      <p class="p-note">1回あたり約3,700円<br>ライブ講座4回（録画あり）＋参加者限定LINEオープンチャット＋特典5点を含みます</p>
+      <div class="p-num"><span data-fill="price">29,800円</span></div>
+      <p class="p-note">1回あたり7,450円<br>マンツーマン講座4回＋個別LINEでの質問＋特典5点を含みます（録画は希望者にお渡しします）</p>
     </div>
     <h3 class="sub">ほかのワインスクールと比べると</h3>
     <p style="font-size:15px">目的の違う講座を並べています。どれが良い・悪いではなく、「何を目指すか」で選んでください。</p>
@@ -311,24 +343,23 @@ table.vs small { opacity: .75; font-size: 12px; }
         <tr><th></th><th class="us">この講座</th><th>アカデミー・デュ・ヴァン<br><small>WSET Level 2</small></th><th>Vino Hayashi<br><small>イタリアワイン通信講座</small></th><th>WSA-FISイタリアワインソムリエコース<br><small>IVS JAPAN主催</small></th></tr>
       </thead>
       <tbody>
-        <tr><th>受講料</th><td class="us">14,800円（税込）<br><small>1回あたり約3,700円</small> <span class="todo">【価格は仮置き】</span></td><td>99,000円（税込）<br><small>1回11,000円×9回</small></td><td>月額9,800円（税抜）×12か月<br><small>合計117,600円（税抜）</small></td><td>231,000円（税込）<br><small>教本・受験料・FIS会員の初年度年会費(100ユーロ)を含む</small></td></tr>
-        <tr><th>入学金・登録料</th><td class="us"><span class="todo">【要確認】</span></td><td>登録料5,500円（税込）<br><small>初回のみ・1年間有効</small></td><td>公式資料に記載なし</td><td>受講料に含む<br><small>FIS会員の初年度年会費(100ユーロ)</small></td></tr>
+        <tr><th>受講料</th><td class="us">29,800円（税込）<br><small>1回あたり7,450円</small></td><td>99,000円（税込）<br><small>1回11,000円×9回</small></td><td>月額9,800円（税抜）×12か月<br><small>合計117,600円（税抜）</small></td><td>231,000円（税込）<br><small>教本・受験料・FIS会員の初年度年会費(100ユーロ)を含む</small></td></tr>
+        <tr><th>入学金・登録料</th><td class="us">なし</td><td>登録料5,500円（税込）<br><small>初回のみ・1年間有効</small></td><td>公式資料に記載なし</td><td>受講料に含む<br><small>FIS会員の初年度年会費(100ユーロ)</small></td></tr>
         <tr><th>回数・期間</th><td class="us">全4回（週1回60分）<br><small>4週間</small></td><td>全9回</td><td>12か月<br><small>毎月、テキストとワイン2本が届く</small></td><td>会場4日間（各日10時〜18時ごろ）＋オンライン2日<br><small>第10期は2027年2月</small></td></tr>
-        <tr><th>形式</th><td class="us">Zoomライブ＋録画<br><small>LINEオープンチャットで質問</small></td><td>青山校の教室、またはライブ配信<br><small>開講回による</small></td><td>通信（自宅で学ぶ）</td><td>東京会場（南青山・渋谷）＋オンライン<br><small>事前にZoom（録画あり）</small></td></tr>
+        <tr><th>形式</th><td class="us">Zoomで1対1<br><small>個別LINEで質問・録画は希望者のみ</small></td><td>青山校の教室、またはライブ配信<br><small>開講回による</small></td><td>通信（自宅で学ぶ）</td><td>東京会場（南青山・渋谷）＋オンライン<br><small>事前にZoom（録画あり）</small></td></tr>
         <tr><th>学ぶ範囲</th><td class="us">イタリアワインに絞る<br><small>ラベルの読み方・産地×品種の地図・自分の1本の選び方</small></td><td>世界のワイン全般<br><small>講義は英語（英語版の場合）</small></td><td>イタリアワイン</td><td>イタリア各州のワイン、食事との合わせ方<br><small>基礎コース全受講後に試験</small></td></tr>
-        <tr><th>資格</th><td class="us">資格講座ではない<br><small>試験対策ではありません</small></td><td>WSET認定資格<br><small>修了時に試験</small></td><td>公式資料に記載なし</td><td>FISソムリエ<br><small>試験に合格するとディプロマ</small></td></tr>
+        <tr><th>資格・<br>なれる姿</th><td class="us"><b>「イタリアワインを自分で選べる人」になれる！</b><br><small>ラベルが読めて、好みを言葉にして、今夜の1本を迷わず決められる（資格・試験対策ではありません）</small></td><td>WSET認定資格<br><small>修了時に試験</small></td><td>公式資料に記載なし</td><td>FISソムリエ<br><small>試験に合格するとディプロマ</small></td></tr>
         <tr><th>ワインが届く</th><td class="us">届かない<br><small>ご自宅のワインで実食ワーク</small></td><td>公式資料に記載なし</td><td>毎月2本（全24本）、グラス4脚つき</td><td>公式資料に記載なし</td></tr>
       </tbody>
     </table>
     </div>
     <p class="note">2026年12月10日に確認した公式情報です。出典：アカデミー・デュ・ヴァン公式サイト（講座ページ・お申し込みの流れ）、Vino Hayashi プレスリリース（イタリアワイン通信講座 第8期）、IVS JAPAN 公式サイト（WSAイタリアワインソムリエコース 第10期）。金額・内容は変更されることがあります。最新の情報は、各スクールの公式サイトでご確認ください。</p>
-    <p class="todo">【価格は仮置き（9,800〜19,800円で検討中）。確定したら window.SITE.price と、この本文を書き換える】</p>
-    <p>募集は<span class="todo">【○月○日〜○月○日】</span>の1週間限定。ライブで丁寧に質問に答えるため、<span class="todo">【15名】</span>限定です。</p>
-    <p class="todo">【定員・日程は、開催日と合わせて確定する】</p>
+    <p>募集は<span class="todo">【○月○日〜○月○日】</span>の1週間限定。一人ひとりに丁寧に向き合うため、受け入れは月5名限定です。</p>
+    <p class="todo">【募集期間は、開講日と合わせて確定する】</p>
     <div class="box">
       <p style="font-weight:700">お約束できること・できないこと</p>
       <p>「この講座で必ずソムリエ資格が取れる」とはお約束できません。ワインの好みは人それぞれだからです。<br>ただ、「ラベルを見て迷って固まっていた毎日」から、「自分の基準でワインを選んで、自分の言葉で語れる」自分に近づくための道筋を、最後まで丁寧にお伝えすることはお約束します。</p>
-      <p class="todo">【返金保証の有無・条件は未定。決めてから追記する】</p>
+      <p><strong>お申し込み後の返金は、お受けしておりません。</strong>内容と開講曜日・時間をご確認のうえ、お申し込みください。ただし、こちらの都合で開講できない場合は、返金します。</p>
     </div>
   </div>
 </section>
@@ -338,7 +369,7 @@ table.vs small { opacity: .75; font-size: 12px; }
   <div class="container">
     <a class="cta-btn apply" href="#">申し込む</a>
     <p class="todo apply-todo" style="display:block;text-align:center;font-size:13px">【申込みページのURLを入れる】</p>
-    <p style="text-align:center;font-size:14px">「申し込む」を押す → 購入ページ → お申し込み完了 → LINEオープンチャットへご案内</p>
+    <p style="text-align:center;font-size:14px">「申し込む」を押す → 購入ページ → お申し込み完了 → 個別LINEで日程を相談</p>
   </div>
 </section>
 
@@ -351,9 +382,9 @@ table.vs small { opacity: .75; font-size: 12px; }
     <div class="box">
       <p><strong>Q. ワイン初心者でも大丈夫ですか？</strong><br>大丈夫です。イタリアワインが好き、または興味がある方なら、一から順番に進めます。</p>
       <p><strong>Q. ワインを用意する必要はありますか？</strong><br>実食ワークではご自宅のワインを使います。事前におすすめの銘柄をLINEでご案内します。用意できない回も、ワークなしで参加できます。</p>
-      <p><strong>Q. ライブに参加できない日があります。</strong><br>全回の録画をお渡しするので、あとからいつでも見返せます。質問はLINEオープンチャットでも受け付けます。</p>
+      <p><strong>Q. 都合が悪くなった日はどうなりますか？</strong><br>前日までにご連絡いただければ、別の月曜か火曜に変更します。録画をご希望の方には、お渡しします。</p>
       <p><strong>Q. ソムリエ資格の試験対策になりますか？</strong><br>試験対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です。将来、資格に興味が出たときの土台にはなります。</p>
-      <p><strong>Q. 週にどれくらい時間が必要ですか？</strong><br>ライブが週に60分です。復習は録画を見返すだけで、任意です。</p>
+      <p><strong>Q. 週にどれくらい時間が必要ですか？</strong><br>講座が週に60分です。復習は任意です。</p>
     </div>
   </div>
 </section>
@@ -362,8 +393,8 @@ table.vs small { opacity: .75; font-size: 12px; }
 <section>
   <div class="container story">
     <div class="band"><small>P.S.</small>追伸</div>
-    <p><strong class="red">追伸①</strong><br>「イタリアワイン、迷わない私になる」4週間ライブ講座は、週1回60分のZoomライブとLINEオープンチャットで、ラベルを読んで、自分の言葉で語り、自分で1本選べるようになる講座です。お申し込みは、下のボタンから購入ページに進むだけです。</p>
-    <p><strong class="red">追伸②</strong><br>特典として、土着品種一覧・ワインの色見本・好みタイプ診断シート・イタリア語ラベル早見表・現地で使えるワイン注文フレーズ集の5点をお付けします。資格取得のお約束はできませんが、迷わず自分で選べるようになるための道筋を最後までお伝えします。今回は<span class="todo">【15名】</span>限定です。</p>
+    <p><strong class="red">追伸①</strong><br>「イタリアワイン、迷わない私になる」4週間マンツーマン講座は、週1回60分の1対1のZoom講座と個別LINEで、ラベルを読んで、自分の言葉で語り、自分で1本選べるようになる講座です。お申し込みは、下のボタンから購入ページに進むだけです。</p>
+    <p><strong class="red">追伸②</strong><br>特典として、土着品種一覧・ワインの色見本・好みタイプ診断シート・イタリア語ラベル早見表・現地で使えるワイン注文フレーズ集の5点をお付けします。資格取得のお約束はできませんが、迷わず自分で選べるようになるための道筋を最後までお伝えします。受け入れは月5名限定です。</p>
     <p><strong class="red">追伸③</strong><br>来月の旅行でも、次に棚の前に立つときも、「おすすめで」と言って終わるのか。それとも、自分の1本を選ぶのか。<br>ラベルが読めなくて迷っていたとしても、それはあなたの努力不足ではありません。ただ、順番を教えてくれる場所が近くになかっただけ。</p>
     <p>イタリアワインをもっと身近に。それが私の想いです。この4週間で、ワインを「勉強」から「楽しい」に変えましょう。</p>
     <div class="profile">
