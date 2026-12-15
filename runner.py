@@ -389,6 +389,15 @@ def _ledger_job(label: str, fn_name: str):
         _report_failure(label, e)
 
 
+def review_wine_task():
+    """ワイン生成物の自動確認。明らかな誤りだけ直し、要相談は報告する。失敗しても週次は止めない。"""
+    try:
+        from scripts import review_wine
+        review_wine.run(apply=True)
+    except Exception as e:
+        _report_failure("ワイン自動確認", e)
+
+
 def ledger_scan_task():
     _ledger_job("台帳:新規ファイル検知", "run_scan")
 
@@ -725,6 +734,9 @@ def register_schedules(coffee_enabled: bool = False, video_enabled: bool = False
     schedule.every().day.at("08:40").do(ledger_integrity_task)
     schedule.every().tuesday.at("09:30").do(tuesday_express_task)
     schedule.every().tuesday.at("13:00").do(tuesday_note_task)
+    for day, at in ((schedule.every().monday, "11:00"), (schedule.every().tuesday, "14:00"),
+                    (schedule.every().friday, "11:00")):
+        day.at(at).do(review_wine_task)
     if video_enabled:
         schedule.every().tuesday.at("11:00").do(tuesday_video_task)
     if coffee_enabled:

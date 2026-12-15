@@ -41,6 +41,7 @@ JOBS = {
     "ledger_integrity_task": ("ledger", "整合チェック"),
     "instagram_insights_task": ("sync", "Instagram Insights同期"),
     "notion_import_task": ("sync", "Notion→Obsidian"),
+    "review_wine_task": ("sommelier", "ワイン自動確認"),
     "wednesday_task": ("sync", "レビュー通知"),
 }
 
