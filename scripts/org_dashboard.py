@@ -28,7 +28,6 @@ JOBS = {
     "coffee_tuesday_task": ("creator", "コーヒー台本"),
     "coffee_tuesday_note_task": ("creator", "コーヒーnote記事"),
     "friday_task": ("marketer", "SNS投稿文"),
-    "sunday_task": ("marketer", "反応分析"),
     "coffee_friday_task": ("marketer", "コーヒーSNS投稿文"),
     "coffee_monday_task": ("barista", "コーヒーテーマ"),
     "coffee_regional_task": ("barista", "地域別コーヒー"),

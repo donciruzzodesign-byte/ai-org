@@ -15,7 +15,6 @@ TASKS = {
     "火曜：Express素材生成": "tuesday_express_task",
     "火曜：note記事作成（ワイン）": "tuesday_note_task",
     "金曜：SNS投稿文＋商品リスト": "friday_task",
-    "日曜：反応分析レポート": "sunday_task",
     "Instagram Insights同期": "instagram_insights_task",
     "Notion→Obsidian取り込み": "notion_import_task",
 }

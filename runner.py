@@ -435,18 +435,6 @@ def friday_task():
         _report_failure("金曜：SNS投稿文＋商品リスト", e)
 
 
-def sunday_task():
-    try:
-        run_agent(
-            "marketer",
-            "今週のSNS投稿（Instagram・YouTube）の反応を分析するレポートテンプレートを作成してください。"
-            "確認すべき指標（リーチ・いいね・保存・フォロワー増加など）と来週への改善提案フォーマットを含めてください。",
-            "日曜：反応分析レポート",
-        )
-    except Exception as e:
-        _report_failure("日曜：反応分析レポート", e)
-
-
 def regional_wines_task():
     try:
         _regional_wines_task_inner()
@@ -727,7 +715,6 @@ def register_schedules(coffee_enabled: bool = False, video_enabled: bool = False
     schedule.every().wednesday.at("08:45").do(instagram_insights_task)
     schedule.every().wednesday.at("09:00").do(wednesday_task)
     schedule.every().friday.at("09:00").do(friday_task)
-    schedule.every().sunday.at("20:00").do(sunday_task)
     schedule.every().sunday.at("21:00").do(notion_import_task)
     schedule.every(3).minutes.do(ledger_scan_task)
     schedule.every().day.at("08:30").do(ledger_reconcile_task)
@@ -758,7 +745,7 @@ def main():
     print("=" * 50)
     print("AI組織 週次スケジューラー起動中")
     print("月09:00 テーマ決定 / 月09:30 州別ワイン紹介 / 火09:00 台本")
-    print("水08:45 Instagram Insights同期 / 水09:00 レビュー通知 / 金09:00 SNS投稿文 / 日20:00 反応分析")
+    print("水08:45 Instagram Insights同期 / 水09:00 レビュー通知 / 金09:00 SNS投稿文")
     print("火 09:30 ワインExpress素材 / 火 13:00 ワインnote記事 / 日21:00 NotionをObsidianへ取り込み")
     print("台帳: 3分ごと 新規ファイル検知 / 毎日08:30 投稿状況の照合 / 毎日08:40 整合チェック")
     print("火 11:00 ワイン動画素材: " + ("有効" if video_enabled else "停止中（VIDEO_ENABLED=1で再開）"))
