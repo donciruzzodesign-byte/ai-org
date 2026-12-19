@@ -109,7 +109,7 @@ figure.photo.thumb.cert { width: 140px; }
 /* 写真が未登録の枠は公開ページでは隠し、編集画面(#ed-bar あり)でだけ表示する */
 body:not(:has(#ed-bar)) figure.photo.empty { display: none; }
 figure.photo.exp { max-width: 360px; margin: 14px auto 32px; }
-figure.photo.wide { margin: 12px auto; }
+figure.photo.wide { width: 70%; max-width: 320px; margin: 12px auto; }
 figure.photo.wide img { aspect-ratio: 16 / 9; object-fit: cover; }
 figure.photo.wide.empty { aspect-ratio: 16 / 9; }
 /* 箇条書き */
