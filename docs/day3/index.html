@@ -109,6 +109,9 @@ figure.photo.thumb.cert { width: 140px; }
 /* 写真が未登録の枠は公開ページでは隠し、編集画面(#ed-bar あり)でだけ表示する */
 body:not(:has(#ed-bar)) figure.photo.empty { display: none; }
 figure.photo.exp { max-width: 360px; margin: 14px auto 32px; }
+figure.photo.wide { margin: 12px auto; }
+figure.photo.wide img { aspect-ratio: 16 / 9; object-fit: cover; }
+figure.photo.wide.empty { aspect-ratio: 16 / 9; }
 /* 箇条書き */
 ul.bullets { list-style: none; }
 ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
@@ -385,8 +388,10 @@ table.vs small { opacity: .75; font-size: 12px; }
     ・イタリアワインの楽しさと奥深さを知る「入り口」を、同じように迷っている人に気軽に知ってほしい。そして、最初に参加してくださる方の声も聞かせてほしい。そんな想いで続けている活動だからです</p>
     <p class="key">その近道の参加費が、こちらです。</p>
     <div class="box price">
+      <p class="ask">本日から3日間限定申し込みで</p>
       <div class="p-label">参加費（税込）</div>
       <div class="p-num"><span data-fill="price">29,800円</span></div>
+      <figure class="photo wide" id="p-price"><img src="assets/price.jpg" alt="4週間マンツーマン講座のイメージ" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
       <p class="p-note">1回あたり7,450円<br>マンツーマン講座4回＋個別LINEでの質問＋特典5点を含みます（録画は希望者にお渡しします）</p>
     </div>
     <h3 class="sub">ほかのワインスクールと比べると</h3>
