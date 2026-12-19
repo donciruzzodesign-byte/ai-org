@@ -89,8 +89,25 @@ figure.photo.portrait.empty { aspect-ratio: 3 / 4; }
 .profile-text .p-name { font-family: var(--serif); font-size: 22px; color: var(--main); font-weight: 700; margin-bottom: 0; }
 .profile-text .p-role { font-size: 13px; color: var(--gold); margin-bottom: .9em; }
 @media (max-width: 560px) { .profile { flex-direction: column; align-items: center; } .profile figure.photo { flex-basis: auto; width: 40%; max-width: 150px; } .profile-text { width: 100%; } }
+.career { display: flex; gap: 12px; align-items: center; }
+.career p { flex: 1; min-width: 0; }
+figure.photo.thumb.cert { width: 140px; }
 .hero figure.photo.empty { color: var(--bg); background: rgba(255,255,255,.06); }
 
+/* 参加費の前の費用の話: 大きな数字のカード */
+.cost { background: #fff; border: 2px solid var(--gold); border-radius: 8px; padding: 18px 16px 6px; margin: 22px 0; text-align: center; }
+.cost figure.photo { margin: 12px auto; }
+.cost .c-title { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--main); margin-bottom: 0; }
+.cost .c-pre { font-size: 14px; margin-bottom: 0; }
+.cost .c-num { font-family: var(--serif); font-size: clamp(36px, 10vw, 52px); font-weight: 700; color: var(--red); line-height: 1.3; margin-bottom: .2em; }
+.cost .c-num small { display: block; font-size: .5em; }
+.think { text-align: center; font-family: var(--serif); font-size: clamp(32px, 9vw, 46px); font-weight: 700; color: var(--main); line-height: 1.4; }
+.think small { display: block; font-family: sans-serif; font-size: 14px; font-weight: 400; }
+.ask { text-align: center; font-size: clamp(22px, 5.6vw, 28px); font-weight: 700; color: var(--red); line-height: 1.6; margin: 24px 0; }
+.decided { text-align: center; font-size: 22px; font-weight: 700; color: var(--main); }
+.decided b { display: block; font-family: var(--serif); font-size: clamp(46px, 13vw, 68px); color: var(--red); line-height: 1.3; }
+/* 写真が未登録の枠は公開ページでは隠し、編集画面(#ed-bar あり)でだけ表示する */
+body:not(:has(#ed-bar)) figure.photo.empty { display: none; }
 /* 箇条書き */
 ul.bullets { list-style: none; }
 ul.bullets li { padding: 10px 0 10px 28px; position: relative; border-bottom: 1px solid rgba(107,26,42,.12); }
@@ -252,9 +269,16 @@ table.vs small { opacity: .75; font-size: 12px; }
       <p><strong class="red">講師紹介</strong></p>
       <p>講師は、イタリアソムリエ協会認定ソムリエプロフェッショニスタのチロです。</p>
       <p><strong>留学まで</strong><br>19歳から福岡のホテルで働き、お金を貯めてイタリアへ留学しました。</p>
-      <p><strong>イタリアでの経験</strong><br>フィレンツェで計6年間を過ごし、うち4年は市街地の老舗「Caffè Gilli」（1733年創業）に勤務しました。系列店「Paszkowski」の支配人で、1982年のイタリア最優秀ソムリエ（AIS主催）に輝いたEnrico Bolognini氏に師事しました。</p>
+      <div class="career"><p><strong>イタリアでの経験</strong><br>フィレンツェで計6年間を過ごし、うち4年は市街地の老舗「Caffè Gilli」（1733年創業）に勤務しました。系列店「Paszkowski」の支配人で、1982年のイタリア最優秀ソムリエ（AIS主催）に輝いたEnrico Bolognini氏に師事しました。</p><figure class="photo thumb" id="p-career2"><img src="assets/career2.jpg" alt="フィレンツェ勤務時代" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></div>
       <p><strong>帰国後</strong><br>都内の有名イタリア料理店で、マネージャーなどの役職を務めてきました。</p>
+      <div class="photo-row">
+        <figure class="photo" id="p-career3"><img src="assets/career3.jpg" alt="帰国後のレストラン勤務時代1" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+        <figure class="photo" id="p-career4"><img src="assets/career4.jpg" alt="帰国後のレストラン勤務時代2" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+        <figure class="photo" id="p-career5"><img src="assets/career5.jpg" alt="帰国後のレストラン勤務時代3" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+        <figure class="photo" id="p-career6"><img src="assets/career6.jpg" alt="帰国後のレストラン勤務時代4" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      </div>
       <p><strong>資格</strong><br>AIS（イタリアソムリエ協会）認定 ソムリエ・プロフェッショニスタ<br>IIAC認定 Espresso Italiano Specialist</p>
+      <div class="career"><figure class="photo thumb cert" id="p-cert1"><img src="assets/cert1.jpg" alt="資格証明書1" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure><figure class="photo thumb cert" id="p-cert2"><img src="assets/cert2.jpg" alt="資格証明書2" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure></div>
       <p><strong>大切にしていること</strong><br>お客様本位のサービスを心がけています。この講座でも、あなたの好みや困りごとを一番に考えて進めます。</p>
     </div>
     <div class="box gold">
@@ -292,7 +316,7 @@ table.vs small { opacity: .75; font-size: 12px; }
   <div class="container">
     <div class="band"><small>HONEST NOTES</small>先にお伝えしておきたいこと</div>
     <ul class="bullets x">
-      <li>ソムリエ試験の対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です（将来、資格に興味が出たときの土台にはなります）</li>
+      <li>ソムリエ試験の対策講座ではありません。ワインを楽しむための基礎をつくる入門講座です（将来、資格に興味が出たときの土台にはなります）<br><strong>講座とは別に、資格取得を目指す方のアシストもできますが、イタリアワイン限定です</strong></li>
       <li>講座は<strong>月曜か火曜のみ</strong>、開始時間は<strong>13時〜21時</strong>です（講師の公休日のため）。ほかの曜日はお受けできません</li>
       <li>講座は週1回60分です。都合が悪い回は、前日までにご連絡いただければ、別の月曜か火曜に変更します</li>
       <li>実食ワークでは、ご自宅のワインを飲みます。用意できない回は、ワークなしで参加できます</li>
@@ -308,10 +332,35 @@ table.vs small { opacity: .75; font-size: 12px; }
     <h3 class="sub">参加費の前に、チロがかけてきた費用</h3>
     <p>ここで、正直にお話しさせてください。</p>
     <p>チロがイタリアワインを学んできた道のりは、<br>決して、かんたんなものではありませんでした。</p>
-    <p>まず、イタリアへ留学しました。<br>留学費用と滞在費は、<b>数百万円</b>。<br>そこで身についたのは、産地名や品種名を、イタリア語のまま読む力です。</p>
-    <p>現地のコースにも通いました。<br>参加費は1レベル<b>600ユーロ</b>。それを<b>3レベル</b>、合計1,800ユーロです。<br>そこで身についたのは、「見る・嗅ぐ・味わう」を、自分の言葉にする型です。</p>
-    <p>そして、ワインを飲み続けました。<br>自費で買ったワインは、ラベルを保管しているものだけでも<b>約300本</b>。<br>高いものは、1本<b>400ユーロ</b>ほどするものもありました。<br>そこで見えてきたのが、「自分の好み」と「選ぶ基準」です。</p>
-    <p>学びのために通ったレストランの費用は、<b>数十万円</b>。<br>書籍代まで入れたら、もう全部は思い出せません。<br>お店で迷わず注文するためのフレーズも、ここで覚えました。</p>
+    <div class="cost">
+      <p class="c-title">✈️ イタリア留学</p>
+      <figure class="photo" id="p-cost1"><img src="assets/cost1.jpg" alt="留学していたイタリア" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <p class="c-pre">留学費用と滞在費</p>
+      <p class="c-num">数百万円</p>
+      <p>そこで身についたのは、産地名や品種名を、イタリア語のまま読む力です。</p>
+    </div>
+    <div class="cost">
+      <p class="c-title">📚 現地のコース（3レベル）</p>
+      <figure class="photo" id="p-cost2"><img src="assets/cost2.jpg" alt="現地のコースで学んだ教本" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <p class="c-pre">1レベル600ユーロ（約8万円）× 3レベル</p>
+      <p class="c-num">1,800ユーロ<small>約23〜25万円</small></p>
+      <p>そこで身についたのは、「見る・嗅ぐ・味わう」を、自分の言葉にする型です。<br><small>※当時の1ユーロ＝130〜140円で換算</small></p>
+    </div>
+    <div class="cost">
+      <p class="c-title">🍷 自費で買ったワイン</p>
+      <figure class="photo" id="p-cost3"><img src="assets/cost3.jpg" alt="保管しているワインのラベル" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <p class="c-pre">ラベルを保管しているものだけでも</p>
+      <p class="c-num">約400本</p>
+      <p><strong class="red">実際に飲んだ本数は、その倍以上です。</strong></p>
+      <p>高いものは、1本<b>400ユーロ</b>（約5万2千〜5万6千円）ほどするものもありました。<br>そこで見えてきたのが、「自分の好み」と「選ぶ基準」です。</p>
+    </div>
+    <div class="cost">
+      <p class="c-title">🍝 レストランと書籍</p>
+      <figure class="photo" id="p-cost4"><img src="assets/cost4.jpg" alt="イタリアのレストランの食事" onerror="this.parentNode.classList.add('empty')"><figcaption></figcaption></figure>
+      <p class="c-pre">学びのために通ったレストランの費用</p>
+      <p class="c-num">数十万円</p>
+      <p>書籍代まで入れたら、もう全部は思い出せません。<br>お店で迷わず注文するためのフレーズも、ここで覚えました。</p>
+    </div>
     <p>お金だけではありません。<br>ラベルが読めずに迷った夜も、<br>何を選べばいいか分からず、棚の前で立ち尽くした日も、何度もありました。</p>
     <p>そうして遠回りして、やっと見えたのが、<br><b>「選ぶための順番と地図」</b>です。</p>
     <p>同じ遠回りを、あなたにはしてほしくありません。<br>だから、それを4週間にまとめました。</p>
@@ -322,13 +371,17 @@ table.vs small { opacity: .75; font-size: 12px; }
     ・旅行やレストランで、注文フレーズを使って一段楽しめる</p>
     <p>ワイン好きの人との会話や、贈りもののワイン選びにも、きっと役に立ちます。<br>
     <small>（将来ソムリエ試験に進みたくなったとき、産地名とテイスティングの型が最初に入っていることは、土台になります。ただし試験対策講座ではありません）</small></p>
-    <p>この4週間のマンツーマン講座、<br>内容だけを見て値段を考えたとき、最初は<b>59,800円</b>ほどが妥当かと考えていました。<br><small>（これは値段を決める前の検討の話で、この金額で販売したことはありません）</small></p>
+    <p>この4週間のマンツーマン講座、<br>内容だけを見て値段を考えたとき、最初に考えていたのは……</p>
+    <p class="think">59,800円<small>ほどが妥当かと考えていました</small></p>
     <p>でも、それでは、ほかのワインスクールと変わりません。<br>チロが本当に届けたいのは、そこではありません。</p>
-    <p>だから、この金額にしました。</p>
+    <p class="decided">それなら、<b>39,800円</b></p>
+    <p style="text-align:center"><small>（59,800円も39,800円も、値段を決める前の検討の話で、この金額で販売したことはありません）</small></p>
+    <p class="ask">でも、その値段があったら、<br>もっといいワインが飲めるよね……<br>って思いますよね？</p>
+    <p class="decided">なので、もっと勉強させてもらって、<b>29,800円</b>まで頑張ります！</p>
+    <p>この金額でお届けできるのは、こんな理由があります。</p>
     <p>・教室も会場も使わず、Zoomだけで行うので、その分の費用がかかりません<br>
     ・資格や試験対策は含めず、「自分で選べるようになる」ことだけに絞っています<br>
     ・イタリアワインの楽しさと奥深さを知る「入り口」を、同じように迷っている人に気軽に知ってほしい。そして、最初に参加してくださる方の声も聞かせてほしい。そんな想いで続けている活動だからです</p>
-    <p>だから、<b>29,800円</b>です。</p>
     <p class="key">その近道の参加費が、こちらです。</p>
     <div class="box price">
       <div class="p-label">参加費（税込）</div>
